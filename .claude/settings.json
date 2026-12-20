@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "[ \"$(jq -r '.stop_hook_active')\" = \"true\" ] && exit 0; cd \"$CLAUDE_PROJECT_DIR\" || exit 0; out=$(npm run --silent check:quick 2>&1) || { echo \"npm run check:quick failed. Fix what it found:\" >&2; echo \"$out\" | tail -n 60 >&2; exit 2; }",
+            "timeout": 300,
+            "statusMessage": "Running npm run check:quick"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r '.tool_input.file_path // empty'); [ \"$(basename \"$f\")\" = \".env\" ] && { echo \"Edits to .env are blocked in this repo.\" >&2; exit 2; }; exit 0"
+          }
+        ]
+      }
+    ]
+  }
+}

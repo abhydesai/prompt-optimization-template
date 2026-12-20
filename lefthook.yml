@@ -1,0 +1,16 @@
+# Pre-commit: format the staged files, then lint, types and secrets. The secrets scan
+# reads the staged changes, so it checks what the commit will hold. Tests are skipped so
+# that the hook stays quick.
+pre-commit:
+  piped: true
+  commands:
+    1_format:
+      glob: "*.py"
+      run: uv run ruff format {staged_files} && uv run ruff check --fix {staged_files}
+      stage_fixed: true
+    2_lint:
+      run: npm run --silent lint
+    3_types:
+      run: npm run --silent types
+    4_secrets:
+      run: gitleaks git --pre-commit --staged --no-banner

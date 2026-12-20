@@ -7,3 +7,8 @@ A version is named by its date and is a git tag of the same name. A second versi
 the same day adds a number, as in `2026-12-20.1`.
 
 ## Unreleased
+
+- The Python package `prompt_optimization`, with no modules yet, and the checks it is
+  built under: ruff, ty, gitleaks and pytest, in a commit hook and in CI.
+- A code of conduct, a contributing guide, a security policy, issue forms and a pull
+  request template.

@@ -1,6 +1,6 @@
 # Build the prompt optimization template
 
-Status: planned
+Status: in progress
 
 ## What and why
 
@@ -41,13 +41,13 @@ checks passing, each pull request reviewed and merged.
 
 ### Stage 0: Finish starting the project
 
-- [ ] 0.1 The Python project and the checks: `pyproject.toml` with the package
+- [x] 0.1 The Python project and the checks: `pyproject.toml` with the package
       `prompt_optimization` under `src/`, `tests/`, ruff at 90 characters with `C901`
       at 15 and the banned imports of rule 43, ty, pytest with coverage at 80% and
       sockets blocked, pytest's collection set to pass over `Test...` names that are not
       tests. `package.json` with `check`, `check:quick` and `format`; `.gitleaks.toml`;
       lefthook and the agent hooks; the CI workflow with the job `check`. The remaining
-      steps of `docs/agents/START.md`, then delete it. Proof: rule 45's test passes, and
+      steps of the template's start instructions, then delete them. Proof: rule 45's test passes, and
       `npm run check` and the CI job pass.
 
 ### Stage 1: The pinned packages, the data and the budget
@@ -125,4 +125,5 @@ None.
 
 ## Notes for the next session
 
-The build has not started.
+Step 0.1 set up the project, the checks, the hooks, CI and the community files. Private
+vulnerability reporting waits for the maintainer, as `docs/PROPOSED.md` says.

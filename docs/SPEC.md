@@ -95,6 +95,9 @@ Every score and metric is higher-is-better. A lower-is-better measure is negated
 
 ## What is built
 
+The parts are built in the steps of `docs/work/build-prompt-optimization.md`, where a tick
+marks a finished step.
+
 | Part | Module |
 |---|---|
 | What the developer supplies: an example, the task, the metric | `task_definition.py` |

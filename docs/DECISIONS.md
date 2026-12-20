@@ -199,3 +199,19 @@ built.
   mean score follows balanced accuracy. The core is unchanged; each task chooses its own
   score.
 - Rejected or not built: a plain score of 1 for each right answer.
+
+### 2026-12-19: add the community files from agent-repo-template 2026-12-13
+
+- Why: the repo is public, and GitHub's Community standards checklist looks for a code of
+  conduct, a contributing guide, a security policy, issue templates and a pull request
+  template. All five were added, as in the other templates of the set, with the limit of
+  about 700 changed lines per pull request.
+- Rejected or not built: none was declined.
+
+### 2026-12-19: a module that may import a banned package marks the import line
+
+- Why: ruff lifts its banned-import rule for a whole file at once, so a file allowed to
+  import the harness could then import GEPA too. A `# noqa: TID251` on the line allows
+  one import only.
+- Rejected or not built: ruff's `per-file-ignores` for the modules in `src/`. It is used
+  for `tests/`, where the pinned packages are tested directly.

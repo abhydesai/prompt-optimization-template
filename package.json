@@ -1,0 +1,13 @@
+{
+  "name": "prompt-optimization-template",
+  "private": true,
+  "scripts": {
+    "format": "uv run ruff format . && uv run ruff check --fix .",
+    "lint": "uv run ruff format --check . && uv run ruff check .",
+    "types": "uv run ty check",
+    "secrets": "gitleaks dir . --no-banner",
+    "test": "uv run pytest",
+    "check": "npm run lint && npm run types && npm run secrets && npm test",
+    "check:quick": "npm run check"
+  }
+}

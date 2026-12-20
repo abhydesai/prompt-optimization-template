@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Do not report a security problem here. Report it privately, as the
-        [security policy](https://github.com/{{repo}}/security/policy) says.
+        [security policy](https://github.com/abhydesai/prompt-optimization-template/security/policy) says.
   - type: textarea
     id: what-happened
     attributes:

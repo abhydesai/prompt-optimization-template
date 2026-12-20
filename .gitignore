@@ -13,3 +13,15 @@ ai-code-review-findings.answers/
 
 # The planning records of Planning Desk.
 planning/
+
+# Only the shared settings file under .claude/ is tracked.
+.claude/*
+!.claude/settings.json
+
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
