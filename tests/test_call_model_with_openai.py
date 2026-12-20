@@ -96,7 +96,7 @@ def test_the_worst_case_is_not_below_a_bill_of_a_token_per_byte_and_the_longest_
 ) -> None:
     request = ModelRequest(instruction, text)
     messages = 1 if instruction is None else 2
-    most_tokens = len((instruction or "").encode()) + len(text.encode()) + 10 * messages
+    most_tokens = len((instruction or "").encode()) + len(text.encode()) + 100 * messages
     call = call_answered_by(
         lambda _: completion("x", tokens(most_tokens, SETTINGS.max_output_tokens))
     )

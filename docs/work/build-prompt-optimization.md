@@ -73,7 +73,7 @@ checks passing, each pull request reviewed and merged.
       the examples. Tests: with a client answered by `httpx2.MockTransport`, the reply's
       text, bill and model version are carried through, and the worst case is not below
       the bill. Rule 23 for the built call.
-- [ ] 2.2 `aggregate_metrics.py`. Tests: kappa against hand-worked cases, including
+- [x] 2.2 `aggregate_metrics.py`. Tests: kappa against hand-worked cases, including
       pairs with one label only; negative mean squared error; mean score. Rules 20
       and 42.
 - [ ] 2.3 `measure_prompt.py`: the eval built per read with `as_harness_calculation`
@@ -131,7 +131,8 @@ vulnerability reporting waits for the maintainer, as `docs/PROPOSED.md` says. St
 added the pinned packages and the tests of what the library relies on in them.
 Step 1.2 reads the examples and makes, checks, marks and extends the splits. Step 1.3
 added the settings, the meter and the types of a model call in `swap_points.py`.
-Step 2.1 added the built model call and `examples/scripted_models.py`.
+Step 2.1 added the built model call and `examples/scripted_models.py`. Step 2.2 added the
+metrics.
 
 - For step 2.3: the stop check asks for the next call's worst case. The harness asks it
   before a case and before a retry, without saying which. Give it the larger of the two,
