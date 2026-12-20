@@ -198,6 +198,7 @@ def _refuse_values_out_of_range(settings: RunSettings) -> None:
         "completeness_floor is from 0 to 1": 0 <= settings.completeness_floor <= 1,
         "min_test_groups is 2 or more": settings.min_test_groups >= 2,
         "retries is zero or more": settings.retries >= 0,
+        "seed is zero or more": settings.seed >= 0,
         "call_time_out_seconds is above zero, and one a thread can wait": (
             0 < settings.call_time_out_seconds <= TIMEOUT_MAX
         ),

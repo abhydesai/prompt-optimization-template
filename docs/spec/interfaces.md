@@ -194,7 +194,7 @@ class RunSettings:
     min_test_groups: int             # 2 or more
     max_prompt_chars: int            # the longest prompt the run accepts
     retries: int = 0
-    seed: int = 0
+    seed: int = 0                    # zero or more
 
 class SettingsError(Exception): ...
 
@@ -466,12 +466,15 @@ def no_test_was_run() -> TestComparison   # of a run that accepted no rewrite
 The two metrics are the harness's numbers, each over its own counted examples. The
 difference and its interval are over the examples counted for both, so the difference
 can differ from the two metrics' difference. The verdict is `inconclusive`, with the
-reason, when either measurement has no number, or fewer than two groups hold an example
-counted for both.
+reason, in the cases that rule 32 lists. The difference is still given when only one
+group holds an example counted for both.
 
 `compare_on_test` resamples whole groups with numpy, 10,000 times, and takes the 2.5th
 and 97.5th percentiles of the difference in the metric. Each example's two results stay
 together. The level and the count are constants.
+
+The verdict reads an end of the interval within 0.000000001 of zero as zero, the
+tolerance that gains have on dev.
 
 A resample can lack a number: kappa has none when the resample drew one label only. With
 more than 2.5% of the resamples like this there is no interval, and the verdict is

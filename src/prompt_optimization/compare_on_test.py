@@ -1,5 +1,6 @@
 """The winner against the hand-written prompt on test: the difference and the verdict."""
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -87,6 +88,7 @@ def compare_on_test(
     if hand_written.metric is None or winner.metric is None:
         verdict, reason = _inconclusive("a test measurement has no metric")
     elif len(groups) < 2:
+        difference = _difference(everything, task.metric)
         verdict, reason = _inconclusive(
             "fewer than two groups hold an example counted for both prompts"
         )
@@ -149,12 +151,19 @@ def _counted_by_id(split: SplitMeasurement) -> dict[str, ExampleResult]:
 def _difference(
     examples: Sequence[_CountedForBoth], metric: MetricDefinition
 ) -> float | None:
-    """Give the winner's metric less the hand-written prompt's, if both have a number."""
+    """Give the winner's metric less the hand-written prompt's, if both have a number.
+
+    A metric that gives NaN for a resample counts as one without a number. It does not
+    raise, as it would inside a read: the test is paid for by now.
+    """
+    if not examples:
+        return None
     of_hand_written = [(e.label, e.hand_written_output) for e in examples]
     of_winner = [(e.label, e.winner_output) for e in examples]
     if not (metric.has_number(of_hand_written) and metric.has_number(of_winner)):
         return None
-    return metric.compute(of_winner) - metric.compute(of_hand_written)
+    difference = metric.compute(of_winner) - metric.compute(of_hand_written)
+    return difference if math.isfinite(difference) else None
 
 
 def _interval(
@@ -166,15 +175,13 @@ def _interval(
     would have given is not known. Once these are more than a tail holds, they could move
     either end anywhere, so there is no interval. Fewer are left out.
     """
-    drawn = numpy.random.default_rng(seed).integers(
-        len(groups), size=(_RESAMPLES, len(groups))
-    )
-    differences = [
-        difference
-        for indices in drawn.tolist()
-        if (difference := _difference([e for i in indices for e in groups[i]], metric))
-        is not None
-    ]
+    generator = numpy.random.default_rng(seed)
+    differences: list[float] = []
+    for _ in range(_RESAMPLES):
+        drawn = generator.integers(len(groups), size=len(groups)).tolist()
+        difference = _difference([e for i in drawn for e in groups[i]], metric)
+        if difference is not None:
+            differences.append(difference)
     if len(differences) < _RESAMPLES * (1 - _PERCENT_IN_A_TAIL / 100):
         return None
     low, high = numpy.percentile(
@@ -184,12 +191,13 @@ def _interval(
 
 
 def _verdict_of(interval: tuple[float, float]) -> tuple[Verdict, str]:
+    """Read the verdict off the interval, with the tolerance the acceptance rule has."""
     low, high = interval
     if low > ROUNDING:
         return "improved", "the whole interval of the difference is above zero"
     if high < -ROUNDING:
         return "worse", "the whole interval of the difference is below zero"
-    return _inconclusive("the interval of the difference holds zero")
+    return _inconclusive("the interval of the difference is not clear of zero")
 
 
 def _inconclusive(reason: str) -> tuple[Verdict, str]:

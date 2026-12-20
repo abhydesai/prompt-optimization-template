@@ -1,6 +1,7 @@
 """Rules 31 to 34: the verdict on test, and the examples and groups it rests on."""
 
 import json
+import math
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -21,6 +22,7 @@ from prompt_optimization.task_definition import (
     Example,
     JsonValue,
     MetricDefinition,
+    Pairs,
     TaskDefinition,
     Unreadable,
     feedback_from_label_and_comment,
@@ -110,7 +112,7 @@ def test_a_small_difference_over_few_groups_is_inconclusive(tmp_path: Path) -> N
     )
 
     assert (comparison.verdict, comparison.difference) == ("inconclusive", 0.25)
-    assert comparison.reason == "the interval of the difference holds zero"
+    assert comparison.reason == "the interval of the difference is not clear of zero"
 
 
 def test_identical_results_give_zero_and_inconclusive(tmp_path: Path) -> None:
@@ -180,6 +182,7 @@ def test_one_group_counted_for_both_is_inconclusive(tmp_path: Path) -> None:
     comparison = compared(tmp_path, test, ["fail", "fail", "?"], ["pass"] * 3)
 
     assert (comparison.verdict, comparison.groups) == ("inconclusive", 1)
+    assert (comparison.difference, comparison.interval_low) == (1.0, None)
     assert "fewer than two groups" in comparison.reason
 
 
@@ -204,3 +207,55 @@ def test_kappa_gives_a_verdict_where_the_resamples_hold_both_labels(
     comparison = compared(tmp_path, test, ["pass"] * 20, labels, KAPPA)
 
     assert (comparison.verdict, comparison.difference) == ("improved", 1.0)
+
+
+def test_kappa_with_no_number_over_the_shared_examples_is_inconclusive(
+    tmp_path: Path,
+) -> None:
+    # Each prompt reads one of the two fails, so the shared examples are all a pass.
+    test = examples_of(["a", "b", "c", "d"], ["pass", "pass", "fail", "fail"])
+
+    comparison = compared(
+        tmp_path,
+        test,
+        ["pass", "pass", "fail", "?"],
+        ["pass", "pass", "?", "fail"],
+        KAPPA,
+    )
+
+    assert (comparison.verdict, comparison.difference) == ("inconclusive", None)
+    assert "over the examples counted for both" in comparison.reason
+
+
+def test_a_metric_that_gives_nan_for_many_resamples_gives_no_interval(
+    tmp_path: Path,
+) -> None:
+    def nan_without_a_fail(pairs: Pairs) -> float:
+        return 1.0 if any(label == "fail" for label, _ in pairs) else math.nan
+
+    test = examples_of(["a", "b"], ["pass", "fail"])
+    metric = MetricDefinition("made-up", nan_without_a_fail)
+
+    comparison = compared(tmp_path, test, ["pass"] * 2, ["fail"] * 2, metric)
+
+    assert (comparison.verdict, comparison.interval_low) == ("inconclusive", None)
+    assert "too many of the resamples" in comparison.reason
+
+
+@pytest.mark.parametrize(
+    ("gain", "verdict"),
+    [
+        (1e-8, "improved"),
+        (-1e-8, "worse"),
+        (1e-10, "inconclusive"),
+        (-1e-10, "inconclusive"),
+    ],
+)
+def test_an_interval_within_the_rounding_tolerance_of_zero_is_inconclusive(
+    tmp_path: Path, gain: float, verdict: str
+) -> None:
+    metric = MetricDefinition("made-up", lambda pairs: gain * (pairs[0][1] == "pass"))
+
+    comparison = compared(tmp_path, singles(3), ["fail"] * 3, ["pass"] * 3, metric)
+
+    assert (comparison.verdict, comparison.difference) == (verdict, gain)

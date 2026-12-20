@@ -87,15 +87,18 @@ What the library must hold. Each rule has a test with made-up data and scripted 
 30. A run refuses to start on a splits file whose test split is marked as scored. The
     mark is written before the first test call.
 31. The verdict is `improved` only if the interval's lower end is above zero, and
-    `worse` only if its upper end is below zero. Otherwise it is `inconclusive`.
+    `worse` only if its upper end is below zero. Otherwise it is `inconclusive`. Both
+    have the tolerance of rule 8 for rounding errors: an end no further than 0.000000001
+    from zero counts as zero.
 32. The difference and its interval are over the test examples counted for both prompts.
-    When either test measurement has no metric, fewer than two groups hold an example
-    counted for both, or more than 2.5% of the resamples have no number, the verdict is
-    `inconclusive` with that reason.
+    The verdict is `inconclusive`, with the reason, when either test measurement has no
+    metric, fewer than two groups hold an example counted for both, the metric has no
+    number over the examples counted for both, or more than 2.5% of the resamples have
+    none.
 33. Resampling keeps a group whole and keeps each example's two results together. The
     same seed gives the same interval.
-34. Two prompts with identical test results give a difference of zero and
-    `inconclusive`.
+34. Two prompts with identical test results that have a metric give a difference of zero
+    and `inconclusive`.
 35. The proposed prompt is the dev winner whatever the verdict, and the report states
     the verdict before the prompt.
 
