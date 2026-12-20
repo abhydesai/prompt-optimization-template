@@ -87,8 +87,9 @@ What the library must hold. Each rule has a test with made-up data and scripted 
 31. The verdict is `improved` only if the interval's lower end is above zero, and
     `worse` only if its upper end is below zero. Otherwise it is `inconclusive`.
 32. The difference and its interval are over the test examples counted for both prompts.
-    When either test measurement has no metric, or fewer than two groups hold an example
-    counted for both, the verdict is `inconclusive` with that reason.
+    When either test measurement has no metric, fewer than two groups hold an example
+    counted for both, or more than 2.5% of the resamples have no number, the verdict is
+    `inconclusive` with that reason.
 33. Resampling keeps a group whole and keeps each example's two results together. The
     same seed gives the same interval.
 34. Two prompts with identical test results give a difference of zero and

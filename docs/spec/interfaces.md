@@ -445,8 +445,8 @@ Verdict = Literal["improved", "worse", "inconclusive", "no_rewrite_accepted"]
 class TestComparison:
     hand_written_metric: float | None    # the harness's number, over its counted examples
     winner_metric: float | None
-    hand_written_completeness: float
-    winner_completeness: float
+    hand_written_completeness: float | None     # none when no test was run
+    winner_completeness: float | None
     difference: float | None             # winner minus hand-written, over examples counted for both
     interval_low: float | None
     interval_high: float | None
@@ -460,6 +460,7 @@ class TestComparison:
 def compare_on_test(hand_written: SplitMeasurement, winner: SplitMeasurement,
                     test: Sequence[Example], task: TaskDefinition,
                     seed: int) -> TestComparison
+def no_test_was_run() -> TestComparison   # of a run that accepted no rewrite
 ```
 
 The two metrics are the harness's numbers, each over its own counted examples. The
@@ -471,6 +472,11 @@ counted for both.
 `compare_on_test` resamples whole groups with numpy, 10,000 times, and takes the 2.5th
 and 97.5th percentiles of the difference in the metric. Each example's two results stay
 together. The level and the count are constants.
+
+A resample can lack a number: kappa has none when the resample drew one label only. With
+more than 2.5% of the resamples like this there is no interval, and the verdict is
+`inconclusive` with that reason, since they could hide either end of it. Fewer are left
+out.
 
 ```python
 @dataclass(frozen=True)
