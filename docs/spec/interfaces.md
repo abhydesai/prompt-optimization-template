@@ -283,7 +283,8 @@ class PromptMeasurer:
                  model_call: ModelCall, meter: Meter, time_out_seconds: float,
                  retries: int, completeness_floor: float, measurements_path: Path) -> None
     def measure_batch(self, prompt: str, example_ids: Sequence[str]) -> Measurement
-    def measure_split(self, prompt: str, example_ids: Sequence[str]) -> SplitMeasurement
+    def measure_split(self, prompt: str, split: Literal["dev", "test"],
+                      example_ids: Sequence[str]) -> SplitMeasurement
 
 def scores_for_search(measurement: Measurement, example_ids: Sequence[str]) -> tuple[float, ...]
 def as_harness_calculation(metric: MetricDefinition) -> Calculate
@@ -293,27 +294,34 @@ Both methods measure through one harness read:
 
 - An `Eval` with one `Case` per example (the label as `expected`), one run, one response
   named `output`, and one metric: the task's metric as a calculation over the Complete
-  observations, with `completeness_floor` as its floor.
+  observations, with `completeness_floor` as its floor. `has_number` is a criterion of
+  the metric's bar, so a metric without a number is Not qualified. The harness holds
+  criteria on a bar only; this one's target is met by every number.
 - The response's reader calls `task.parse_output` on the reply's text: `Here` with the
-  parsed value, or `WrongShape` with the reason, which the harness makes Malformed.
+  parsed value as plain JSON, or `WrongShape` with the reason, which the harness makes
+  Malformed.
 - The system under test renders the example's input, reserves the worst case on the
   meter, calls the model and settles. It keeps each reply's text and bill by case id,
   since the harness keeps a value only for a Succeeded response.
 - The stop check is `stop_when_budget_cannot_cover`, so a case the budget cannot cover is
-  Not reached.
+  Not reached. The worst case it asks for is that of the attempt that would come next: a
+  retry of the current example if its reply was not read, and the next example otherwise.
+- An error raised by the task's own functions, a score outside 0 to 1 and a metric that
+  gives a number that is not finite end the run. They are defects of the task.
 
 Responses count by the harness's measurement rules. A Succeeded response counts, with
 `score_example(output, label)`. Malformed, Errored, Not returned and Not reached are left
 out of the number and count against completeness. The metric's number is the harness's,
-and is none when the outcome is not Evaluable or `has_number` is false.
+and is none when the outcome is not Evaluable.
 
 - `measure_batch` is for training batches. It sends only the pairs not already measured
   in this run and returns results; its metric is not used.
 - `measure_split` is for dev and test. The first call for a prompt and a split sends
-  every example in one read; a later call returns the saved `SplitMeasurement`.
+  every example in one read; a later call returns the saved `SplitMeasurement`. It
+  refuses ids of which some were measured before for that prompt in another call.
 - `scores_for_search` gives each example its score, and 0 to one that did not count.
 
-One line per result is appended to `measurements.jsonl` as it is made.
+One line per result is appended to `measurements.jsonl` at the end of each read.
 
 ```python
 def cohen_kappa(pairs: Pairs) -> float
@@ -525,7 +533,7 @@ All in the run folder, which must hold no `run.json` or `record.json` when the r
 | File | When | What it holds |
 |---|---|---|
 | `run.json` | Before the first model call | The settings, the rule, the budget, the seeds, the pinned versions, the SHA-256 of the examples and splits files |
-| `measurements.jsonl` | As each result is made | One line per prompt and example: the prompt id, the split, the state, the raw output, the score, the cost |
+| `measurements.jsonl` | At the end of each read | One line per prompt and example: the prompt id, the split, the example id, the state, the problem if it does not count (the parser's reason or the error), the raw output, the score, the cost |
 | `reads/hand_written_test.json`, `reads/winner_test.json` | After the test | The two test reads, as the harness's `read_report_to_json` writes them |
 | `record.json` | At the end | The `RunRecord` |
 | `proposed_prompt.txt` | At the end | The winner's text |
