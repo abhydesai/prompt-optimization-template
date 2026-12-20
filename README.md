@@ -81,8 +81,8 @@ uv run --env-file .env python -m examples.pass_fail_judge.run_example
 ```
 
 The examples use real models whenever `OPENAI_BASE_URL` is set, also in the shell. The
-command prints which model answered. The calls are paid. The budget in `run_example.py` is at most 0.50 dollars for each of
-the two models, at the prices you give.
+command prints which model answered. The calls are paid. The budget in `run_example.py`
+is at most 0.50 dollars for each of the two models, at the prices you give.
 
 ## Tune your own prompt
 
