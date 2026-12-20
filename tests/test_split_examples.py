@@ -239,6 +239,31 @@ def test_the_tested_examples_move_in_proportion_and_a_few_new_groups_are_all_tes
     assert abs(moved_to_train - 0.75 * len(before.test)) <= 4  # the largest group
 
 
+@pytest.mark.parametrize("seed", range(5))
+def test_the_tested_examples_move_in_proportion_when_one_group_has_grown(
+    seed: int,
+) -> None:
+    def members(group: str, count: int) -> list[Example]:
+        return [Example(f"{group}-{n}", group, {}, "pass", None) for n in range(count)]
+
+    tested = [example for name in "abcd" for example in members(name, 1)]
+    earlier = members("train", 3) + members("dev", 1) + tested
+    before = Splits(
+        train=("train-0", "train-1", "train-2"),
+        dev=("dev-0",),
+        test=tuple(example.id for example in tested),
+        examples_sha256="sha-1",
+        seed=0,
+        test_scored_by="run-1",
+    )
+    grown = [*earlier, *members("a", 9)[1:], *members("new", 4)]
+
+    after = extend_splits(before, grown, SplitFractions(0.6, 0.2, 0.2), seed, "sha-2")
+
+    assert len(set(before.test) & set(after.train)) == 3
+    assert len(set(before.test) & set(after.dev)) == 1
+
+
 def test_one_new_group_goes_to_test_even_where_train_wants_more() -> None:
     fractions = SplitFractions(train=0.98, dev=0.01, test=0.01)
     one_new = [Example("new", "new", {}, "pass", None)]
