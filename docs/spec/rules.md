@@ -28,7 +28,9 @@ What the library must hold. Each rule has a test with made-up data and scripted 
 8. The winner is the proposal with the highest dev metric, if its gain over the
    hand-written prompt is at least `min_gain` and greater than zero. Otherwise the
    hand-written prompt is kept. An equal dev metric keeps the hand-written prompt, also
-   when `min_gain` is zero.
+   when `min_gain` is zero. Both bounds
+   have a tolerance of 0.000000001 for rounding errors: a gain no larger than that counts
+   as none, and one that falls short of `min_gain` by no more than that is enough.
 9. Of two proposals with the same dev metric, the earlier is the winner.
 10. A proposal longer than `max_prompt_chars` is never accepted, whatever its metric, and
     its reason is `too_long`. A run refuses to start when the hand-written prompt is
