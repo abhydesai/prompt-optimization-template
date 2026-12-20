@@ -10,5 +10,7 @@ the same day adds a number, as in `2026-12-20.1`.
 
 - The Python package `prompt_optimization`, with no modules yet, and the checks it is
   built under: ruff, ty, gitleaks and pytest, in a commit hook and in CI.
+- The packages the library is built on: `gepa` at 0.1.4, the evaluation harness at its
+  tag `2026-12-19`, the OpenAI SDK, scikit-learn and numpy.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull
   request template.

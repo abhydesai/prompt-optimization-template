@@ -52,12 +52,13 @@ checks passing, each pull request reviewed and merged.
 
 ### Stage 1: The pinned packages, the data and the budget
 
-- [ ] 1.1 The pinned packages and their contracts: `gepa==0.1.4`, `eval_harness` at tag
+- [x] 1.1 The pinned packages and their contracts: `gepa==0.1.4`, `eval_harness` at tag
       `2026-12-19`, the OpenAI SDK, scikit-learn, numpy. Tests: one harness read with a
       made-up system gives Succeeded, Malformed for a `WrongShape`, a retry of a
       Malformed response, and Not reached after a stop check; `gepa.optimize` with a toy
       adapter and a function as the rewriting model returns candidates and stops at its
-      evaluation cap, also when the adapter gives only fallback scores. Rule 46.
+      evaluation cap, also when the adapter gives only fallback scores. Rule 46 for the
+      parameters of that search; step 3.3 tests it on `search_with_gepa.py`.
 - [ ] 1.2 `task_definition.py`, `load_examples.py` and `split_examples.py`, with
       `extend_splits`. Tests: a file with a missing label or a repeated id is refused,
       and a missing group becomes the id. Rules 1, 2, 3 and 4, and the mark of rule 30.
@@ -89,7 +90,7 @@ checks passing, each pull request reviewed and merged.
       Rules 31, 32, 33 and 34.
 - [ ] 3.3 `search_with_gepa.py`: the adapter, the metered rewrite, the parents it
       observes, every parameter by name, merge off. Tests: the parents agree with GEPA's
-      for the candidates it lists. Rules 6, 7 and 25.
+      for the candidates it lists. Rules 6, 7, 25 and 46.
 
 ### Stage 4: One run
 
@@ -126,4 +127,5 @@ None.
 ## Notes for the next session
 
 Step 0.1 set up the project, the checks, the hooks, CI and the community files. Private
-vulnerability reporting waits for the maintainer, as `docs/PROPOSED.md` says.
+vulnerability reporting waits for the maintainer, as `docs/PROPOSED.md` says. Step 1.1
+added the pinned packages and the tests of what the library relies on in them.
