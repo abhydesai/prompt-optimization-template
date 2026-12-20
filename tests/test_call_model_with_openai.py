@@ -2,6 +2,7 @@
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 
 import httpx2
 import openai
@@ -57,12 +58,12 @@ def test_the_request_holds_the_messages_and_settings_and_the_reply_its_bill() ->
 
     def answer(request: httpx2.Request) -> httpx2.Response:
         sent.append(json.loads(request.content))
-        return completion("pass", tokens(sent=1000, returned=10))
+        return completion("pass", tokens(sent=20, returned=10))
 
     reply = call_answered_by(answer)(REQUEST)
 
     assert (reply.text, reply.model_version) == ("pass", "small-model-2026-12-01")
-    assert reply.usd == pytest.approx(0.00104)
+    assert reply.usd == 0.00006
     assert sent == [
         {
             "model": "small-model",
@@ -101,6 +102,16 @@ def test_the_worst_case_is_not_below_a_bill_of_a_token_per_byte_and_the_longest_
     )
 
     assert call.worst_case_usd(request) >= call(request).usd
+
+
+def test_a_budget_of_the_worst_case_as_written_covers_the_call() -> None:
+    settings = replace(
+        SETTINGS, usd_per_million_input_tokens=0.1, usd_per_million_output_tokens=0.4
+    )
+    call = openai_model_call(settings, openai.OpenAI(api_key="made-up"))
+
+    # 19 bytes and two messages in, 50 tokens out.
+    assert call.worst_case_usd(REQUEST) == 0.0000419
 
 
 def test_a_reply_with_no_token_counts_is_billed_at_the_worst_case() -> None:

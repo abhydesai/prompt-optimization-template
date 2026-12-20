@@ -3,7 +3,7 @@
 import openai  # noqa: TID251
 from openai.types.chat import ChatCompletionMessageParam  # noqa: TID251
 
-from prompt_optimization.run_settings import ModelSettings
+from prompt_optimization.run_settings import ModelSettings, exact_usd
 from prompt_optimization.swap_points import ModelCall, ModelReply, ModelRequest
 
 # What a chat format adds around each message. Most add fewer than ten tokens. Some models
@@ -31,8 +31,9 @@ class _OpenAIModelCall:
     def worst_case_usd(self, request: ModelRequest) -> float:
         """Take every byte sent as a token, and the longest reply the settings allow.
 
-        It holds for an endpoint that keeps to `max_completion_tokens`. One that knows
-        only the older `max_tokens` may ignore it and bill a longer reply.
+        It holds for an endpoint that adds at most `_TOKENS_AROUND_A_MESSAGE` of its own
+        to each message and keeps to `max_completion_tokens`. One that bills a long hidden
+        instruction, or that knows only the older `max_tokens`, needs another `ModelCall`.
         """
         contents = [request.instruction, request.input_text]
         input_tokens = sum(
@@ -73,7 +74,8 @@ class _OpenAIModelCall:
         )
 
     def _usd(self, input_tokens: int, output_tokens: int) -> float:
-        return (
-            input_tokens * self._settings.usd_per_million_input_tokens
-            + output_tokens * self._settings.usd_per_million_output_tokens
-        ) / 1_000_000
+        settings = self._settings
+        usd_for_a_million_times_as_many = input_tokens * exact_usd(
+            settings.usd_per_million_input_tokens
+        ) + output_tokens * exact_usd(settings.usd_per_million_output_tokens)
+        return float(usd_for_a_million_times_as_many / 1_000_000)

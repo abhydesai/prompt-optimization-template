@@ -186,6 +186,8 @@ def test_the_held_back_share_is_not_rounded_below_the_calls_it_is_for(
     [
         {"rule": AcceptanceRule(min_gain=-0.1)},
         {"completeness_floor": 90},
+        {"task_model": replace(MODEL, usd_per_million_input_tokens=-1.0)},
+        {"rewrite_model": replace(MODEL, max_output_tokens=0)},
         {"min_test_groups": 1},
         {"retries": -1},
         {"call_time_out_seconds": 0},
