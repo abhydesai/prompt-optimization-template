@@ -21,7 +21,15 @@ build-backend = "hatchling.build"
 packages = ["src/prompt_optimization"]
 
 [dependency-groups]
-dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "ty"]
+dev = [
+    "httpx2>=2.18.1",
+    "lefthook",
+    "pytest",
+    "pytest-cov",
+    "pytest-socket",
+    "ruff",
+    "ty",
+]
 
 [tool.ruff]
 line-length = 90
@@ -37,13 +45,16 @@ max-complexity = 15
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 "gepa".msg = "Import gepa only in search_with_gepa.py."
 "openai".msg = "Import openai only in call_model_with_openai.py."
+"examples".msg = "Nothing in src/ imports from examples/."
 "eval_harness".msg = "Import eval_harness only in measure_prompt.py, meter_spend.py and run_record.py."
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["TID251"]
+"examples/**" = ["TID251"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # for the tests of `examples/`
 # Tests are functions. With no class pattern, pytest passes over a type of the library
 # whose name starts with "Test", such as `TestComparison`.
 python_classes = []

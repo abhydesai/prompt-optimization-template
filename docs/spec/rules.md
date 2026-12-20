@@ -63,8 +63,9 @@ What the library must hold. Each rule has a test with made-up data and scripted 
     recorded for each model never pass its caps.
 22. During the search the task model never spends the held-back share.
 23. No call is made whose worst-case cost does not fit. A scripted model's bill never
-    passes its stated worst case, and the built model call's worst case is never below
-    its bill.
+    passes its stated worst case. The built model call's worst case is never below its
+    bill at an endpoint that adds at most 100 tokens to each message and keeps to
+    `max_completion_tokens`.
 24. A call that times out keeps its reservation, and a late reply that settles it never
     takes the meter past its caps.
 25. After a meter refuses a call, the search still returns, no further model call is

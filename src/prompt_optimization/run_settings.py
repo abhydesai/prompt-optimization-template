@@ -182,7 +182,18 @@ def _rounded_up(amount: Fraction) -> float:
 
 def _refuse_values_out_of_range(settings: RunSettings) -> None:
     budgets = (settings.budget.task_model, settings.budget.rewrite_model)
+    models = (settings.task_model, settings.rewrite_model)
+    prices = [
+        price
+        for model in models
+        for price in (
+            model.usd_per_million_input_tokens,
+            model.usd_per_million_output_tokens,
+        )
+    ]
     in_range = {
+        "a price is zero or more, and finite": all(0 <= p < math.inf for p in prices),
+        "max_output_tokens is 1 or more": all(m.max_output_tokens >= 1 for m in models),
         "min_gain is zero or more": 0 <= settings.rule.min_gain < math.inf,
         "completeness_floor is from 0 to 1": 0 <= settings.completeness_floor <= 1,
         "min_test_groups is 2 or more": settings.min_test_groups >= 2,

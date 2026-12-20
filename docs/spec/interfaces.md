@@ -218,7 +218,11 @@ SDK to any endpoint in the OpenAI format. The SDK reads `OPENAI_BASE_URL` and
 `uv run --env-file .env`. The bill is the reply's input and output tokens at the prices
 in `ModelSettings`. The worst case is the request's UTF-8 bytes plus a fixed overhead per
 message, as input tokens, and `max_output_tokens`, as output tokens, at the same prices:
-a token is at least one byte. A test passes a client whose `http_client` answers from
+a token is at least one byte. This holds for an endpoint that adds at most
+100 tokens of its own to each message and keeps to `max_completion_tokens`. One that bills
+a long hidden instruction, or that knows only the older `max_tokens`, needs another
+`ModelCall`. A reply with no token counts is billed at the worst case.
+The SDK's own retries are off, since the meter would not see them. A test passes a client whose `http_client` answers from
 `httpx2.MockTransport`.
 
 **The meter.**
@@ -546,6 +550,7 @@ and model names in `.env`, the built model call does.
 The pass or fail example takes the label shares from the training split. Its mean score
 then follows balanced accuracy, which moves with kappa when one label is much more common.
 
-The scripted task model answers from a table of rewrites it recognizes, so a rewrite can
+The scripted models are built from `examples/scripted_models.py`, whose worst case is
+never below its bill. The scripted task model answers from a table of rewrites it recognizes, so a rewrite can
 do better; the scripted rewriting model returns a fixed series of rewrites. The data are
 about 60 examples in about 20 groups, split 40, 30 and 30 per cent by group.
