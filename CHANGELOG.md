@@ -30,5 +30,7 @@ the same day adds a number, as in `2026-12-20.1`.
   every prompt proposed, also those it dropped.
 - The comparison of two prompts on the test split: the paired difference, its interval from
   a bootstrap over groups, and the verdict.
+- The record of a run, saved as JSON, and a Markdown report of it that gives the verdict
+  and the test before the proposed prompt.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull
   request template.
