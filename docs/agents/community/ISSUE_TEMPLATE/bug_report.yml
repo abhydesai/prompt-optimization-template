@@ -1,0 +1,37 @@
+name: Bug report
+description: Something works differently from what the README or docs/SPEC.md says.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not report a security problem here. Report it privately, as the
+        [security policy](https://github.com/{{repo}}/security/policy) says.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How to reproduce it
+      description: The commands or the request, and the output.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The release or the commit, and your operating system.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send
+      options:
+        - label: This is not a security problem, and the text above holds no key, token or personal data.
+          required: true

@@ -1,0 +1,25 @@
+name: Change proposal
+description: A feature, or a change in how the project works.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you cannot do today, or what goes wrong, and for whom.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The proposal
+      description: What should change. Say if you would send the pull request yourself.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Before you send
+      options:
+        - label: I searched docs/DECISIONS.md and the open and closed issues for an earlier decision on this.
+          required: true

@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 540" font-family="Helvetica, Arial, sans-serif" font-size="14">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#3D4858"/>
+    </marker>
+  </defs>
+  <rect width="940" height="540" fill="#ffffff"/>
+
+  <!-- What the developer supplies -->
+  <rect x="20" y="30" width="200" height="290" rx="8" fill="#F4F6F9" stroke="#3D4858"/>
+  <text x="120" y="56" text-anchor="middle" font-weight="bold" fill="#1B2430">The developer</text>
+  <text x="120" y="76" text-anchor="middle" fill="#3D4858" font-size="12">what each use supplies</text>
+  <rect x="36" y="94" width="168" height="44" rx="6" fill="#ffffff" stroke="#3D4858"/>
+  <text x="120" y="114" text-anchor="middle" fill="#1B2430">The task (swap point)</text>
+  <text x="120" y="130" text-anchor="middle" fill="#3D4858" font-size="12">parser, score, metric</text>
+  <rect x="36" y="150" width="168" height="44" rx="6" fill="#ffffff" stroke="#3D4858"/>
+  <text x="120" y="170" text-anchor="middle" fill="#1B2430">Labelled examples</text>
+  <text x="120" y="186" text-anchor="middle" fill="#3D4858" font-size="12">JSONL, and saved splits</text>
+  <rect x="36" y="206" width="168" height="44" rx="6" fill="#ffffff" stroke="#3D4858"/>
+  <text x="120" y="232" text-anchor="middle" fill="#1B2430">Hand-written prompt</text>
+  <rect x="36" y="262" width="168" height="44" rx="6" fill="#ffffff" stroke="#3D4858"/>
+  <text x="120" y="282" text-anchor="middle" fill="#1B2430">Settings</text>
+  <text x="120" y="298" text-anchor="middle" fill="#3D4858" font-size="12">rule and budget</text>
+
+  <!-- The library: one run -->
+  <rect x="290" y="30" width="270" height="480" rx="8" fill="#EEF4FB" stroke="#1C5FA8"/>
+  <text x="425" y="56" text-anchor="middle" font-weight="bold" fill="#1B2430">One run: optimize_prompt</text>
+  <text x="425" y="76" text-anchor="middle" fill="#3D4858" font-size="12">prompt_optimization</text>
+
+  <rect x="310" y="92" width="230" height="44" rx="6" fill="#ffffff" stroke="#1C5FA8"/>
+  <text x="425" y="112" text-anchor="middle" fill="#1B2430">1. Check</text>
+  <text x="425" y="128" text-anchor="middle" fill="#3D4858" font-size="12">refuse to start; write run.json</text>
+  <rect x="310" y="152" width="230" height="44" rx="6" fill="#ffffff" stroke="#1C5FA8"/>
+  <text x="425" y="172" text-anchor="middle" fill="#1B2430">2. Baseline</text>
+  <text x="425" y="188" text-anchor="middle" fill="#3D4858" font-size="12">hand-written prompt on dev</text>
+  <rect x="310" y="212" width="230" height="44" rx="6" fill="#ffffff" stroke="#1C5FA8"/>
+  <text x="425" y="232" text-anchor="middle" fill="#1B2430">3. Search: GEPA (swap point)</text>
+  <text x="425" y="248" text-anchor="middle" fill="#3D4858" font-size="12">train examples, dev scores only</text>
+  <rect x="310" y="272" width="230" height="44" rx="6" fill="#ffffff" stroke="#1C5FA8"/>
+  <text x="425" y="292" text-anchor="middle" fill="#1B2430">4. Accept</text>
+  <text x="425" y="308" text-anchor="middle" fill="#3D4858" font-size="12">the rule set before the run, on dev</text>
+  <rect x="310" y="332" width="230" height="44" rx="6" fill="#ffffff" stroke="#1C5FA8"/>
+  <text x="425" y="352" text-anchor="middle" fill="#1B2430">5. Test, once</text>
+  <text x="425" y="368" text-anchor="middle" fill="#3D4858" font-size="12">winner and hand-written, interval</text>
+  <rect x="310" y="392" width="230" height="44" rx="6" fill="#ffffff" stroke="#1C5FA8"/>
+  <text x="425" y="412" text-anchor="middle" fill="#1B2430">6. Save</text>
+  <text x="425" y="428" text-anchor="middle" fill="#3D4858" font-size="12">record, proposed prompt, report</text>
+  <line x1="425" y1="136" x2="425" y2="150" stroke="#1C5FA8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="425" y1="196" x2="425" y2="210" stroke="#1C5FA8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="425" y1="256" x2="425" y2="270" stroke="#1C5FA8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="425" y1="316" x2="425" y2="330" stroke="#1C5FA8" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="425" y1="376" x2="425" y2="390" stroke="#1C5FA8" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <rect x="310" y="452" width="230" height="44" rx="6" fill="#ffffff" stroke="#1C5FA8" stroke-dasharray="5,3"/>
+  <text x="425" y="472" text-anchor="middle" fill="#1B2430">Measure a prompt</text>
+  <text x="425" y="488" text-anchor="middle" fill="#3D4858" font-size="12">used by steps 2, 3 and 5</text>
+
+  <line x1="220" y1="180" x2="288" y2="180" stroke="#3D4858" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- The run folder -->
+  <rect x="20" y="370" width="200" height="140" rx="8" fill="#F4F6F9" stroke="#3D4858"/>
+  <text x="120" y="396" text-anchor="middle" font-weight="bold" fill="#1B2430">The run folder</text>
+  <text x="120" y="420" text-anchor="middle" fill="#1B2430" font-size="12">run.json</text>
+  <text x="120" y="438" text-anchor="middle" fill="#1B2430" font-size="12">measurements.jsonl, reads/</text>
+  <text x="120" y="456" text-anchor="middle" fill="#1B2430" font-size="12">record.json, report.md</text>
+  <text x="120" y="474" text-anchor="middle" fill="#1B2430" font-size="12">proposed_prompt.txt</text>
+  <text x="120" y="496" text-anchor="middle" fill="#3D4858" font-size="12">for a person to review</text>
+
+  <!-- The models -->
+  <rect x="630" y="150" width="290" height="190" rx="8" fill="#F4F6F9" stroke="#3D4858"/>
+  <text x="775" y="176" text-anchor="middle" font-weight="bold" fill="#1B2430">Models (swap point)</text>
+  <text x="775" y="196" text-anchor="middle" fill="#3D4858" font-size="12">OpenAI SDK, a meter per model</text>
+  <rect x="646" y="206" width="124" height="60" rx="6" fill="#ffffff" stroke="#3D4858"/>
+  <text x="708" y="232" text-anchor="middle" fill="#1B2430">Rewriting</text>
+  <text x="708" y="250" text-anchor="middle" fill="#3D4858" font-size="12">model</text>
+  <rect x="780" y="262" width="124" height="60" rx="6" fill="#ffffff" stroke="#3D4858"/>
+  <text x="842" y="288" text-anchor="middle" fill="#1B2430">Task model</text>
+  <text x="842" y="306" text-anchor="middle" fill="#3D4858" font-size="12">test share held</text>
+
+  <!-- The harness -->
+  <rect x="630" y="392" width="290" height="118" rx="8" fill="#F4F6F9" stroke="#3D4858"/>
+  <text x="775" y="418" text-anchor="middle" font-weight="bold" fill="#1B2430">Evaluation harness</text>
+  <text x="775" y="438" text-anchor="middle" fill="#3D4858" font-size="12">eval_harness, installed by its tag</text>
+  <text x="775" y="464" text-anchor="middle" fill="#1B2430" font-size="13">one read: parser as the reader,</text>
+  <text x="775" y="482" text-anchor="middle" fill="#1B2430" font-size="13">Malformed never scored,</text>
+  <text x="775" y="500" text-anchor="middle" fill="#1B2430" font-size="13">the meter as its stop check</text>
+
+  <!-- Connections -->
+  <line x1="540" y1="234" x2="644" y2="236" stroke="#3D4858" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="586" y="222" text-anchor="middle" fill="#3D4858" font-size="12">train records</text>
+  <line x1="540" y1="474" x2="628" y2="474" stroke="#3D4858" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="584" y="464" text-anchor="middle" fill="#3D4858" font-size="12">a read</text>
+  <line x1="842" y1="390" x2="842" y2="324" stroke="#3D4858" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="882" y="362" text-anchor="middle" fill="#3D4858" font-size="12">each case</text>
+  <line x1="310" y1="414" x2="222" y2="430" stroke="#3D4858" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="266" y="408" text-anchor="middle" fill="#3D4858" font-size="12">writes</text>
+</svg>

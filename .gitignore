@@ -1,0 +1,15 @@
+panels/
+briefs/
+
+# A local folder for notes and planning files.
+.scratch/
+
+# The findings file of ai-code-review, and the reviewers' answers it saves beside it.
+ai-code-review-findings.json
+ai-code-review-findings.answers/
+
+# The local keys file.
+.env
+
+# The planning records of Planning Desk.
+planning/
