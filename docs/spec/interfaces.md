@@ -13,7 +13,7 @@ nothing in `src/` imports from them.
 | `split_examples.py` | Splits made by group, saved, read back and checked; the mark that a test split was scored; new examples added to tested splits |
 | `run_settings.py` | Model settings, the acceptance rule, the budget, and their check before any model call |
 | `meter_spend.py` | `Meter`, and the harness stop check built on it |
-| `swap_points.py` | `ModelCall` and `Search` |
+| `swap_points.py` | `ModelCall` with its request and reply, `ModelCalls`, and `Search` |
 | `call_model_with_openai.py` | The built `ModelCall`. The only module that imports `openai` |
 | `measure_prompt.py` | `PromptMeasurer`: one prompt measured on a set of examples through the harness, with the task's metric wrapped as the eval's calculation |
 | `aggregate_metrics.py` | Cohen's kappa, negative mean squared error and mean score, as plain functions over pairs |
@@ -200,10 +200,16 @@ class SettingsError(Exception): ...
 def check_settings_before_run(settings: RunSettings, splits: Splits,
                               examples: Sequence[Example], hand_written_prompt: str,
                               task: TaskDefinition, models: ModelCalls, run_dir: Path) -> None
+def held_back_for_test(settings: RunSettings, splits: Splits, examples: Sequence[Example],
+                       hand_written_prompt: str, task: TaskDefinition,
+                       models: ModelCalls) -> ModelBudget
+def exact_usd(usd: float) -> Fraction    # the amount as written, for exact sums
 ```
 
-`check_settings_before_run` raises `SettingsError` in each case of step 1 of a run in
-`docs/SPEC.md`.
+Of the refusals in step 1 of a run in `docs/SPEC.md`, `load_splits` makes the ones about
+splits that do not match the examples file or hold a group twice. It raises `ValueError`.
+`check_settings_before_run` makes the others, and refuses a setting out of its range. It
+raises `SettingsError`.
 
 **The built model call.** `openai_model_call` sends a chat completion through the OpenAI
 SDK to any endpoint in the OpenAI format. The SDK reads `OPENAI_BASE_URL` and
@@ -219,22 +225,32 @@ a token is at least one byte. A test passes a client whose `http_client` answers
 ```python
 class Meter:
     def __init__(self, cap: ModelBudget, held_back: ModelBudget = ModelBudget(0, 0.0)) -> None
+    def can_cover(self, worst_case_usd: float) -> bool  # reserves nothing
     def reserve(self, worst_case_usd: float) -> bool   # false, and nothing reserved, if it does not fit
     def settle(self, worst_case_usd: float, usd: float) -> None
     def release_held_back(self) -> None
     def spent(self) -> ModelBudget
 
-def stop_when_budget_cannot_cover(meter: Meter, worst_case_usd: float) -> StopCheck
+def stop_when_budget_cannot_cover(meter: Meter,
+                                  next_worst_case_usd: Callable[[], float]) -> StopCheck
 ```
 
 - `reserve` counts one call and its worst case against the cap less the held-back share.
   `settle` replaces the worst case with the bill when the reply arrives.
+- Dollars are added up exactly, so a rounding error does not refuse the last call of a
+  test.
+- The stop check asks for the worst case of the next call each time, since it differs
+  from example to example. With one number for the whole read, its largest, a test whose
+  last examples are small would stop before its end.
 - A call that times out keeps its reservation. Its thread may still finish and settle,
   so the meter holds a lock.
 - The task model's held-back share is the worst case of measuring the hand-written
   prompt and a prompt of `max_prompt_chars` on every test example,
-  `2 × test examples × (1 + retries)` calls. `optimize_prompt` works it out from the test
-  split; the developer does not set it.
+  `2 × test examples × (1 + retries)` calls. `held_back_for_test` works it out from the
+  test split; the developer does not set it. The longest prompt is taken at four bytes a
+  character, the most UTF-8 uses.
+- The budget must also cover one dev measurement of the hand-written prompt, with its
+  retries.
 - The rewriting model has no held-back share.
 
 ## Measurement
@@ -497,7 +513,7 @@ final test are fixed.
 
 ## The files a run writes
 
-All in the run folder, which must hold no record when the run starts.
+All in the run folder, which must hold no `run.json` or `record.json` when the run starts.
 
 | File | When | What it holds |
 |---|---|---|

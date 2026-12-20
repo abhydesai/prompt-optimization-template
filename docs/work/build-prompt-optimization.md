@@ -62,14 +62,14 @@ checks passing, each pull request reviewed and merged.
 - [x] 1.2 `task_definition.py`, `load_examples.py` and `split_examples.py`, with
       `extend_splits`. Tests: a file with a missing label or a repeated id is refused,
       and a missing group becomes the id. Rules 1, 2, 3 and 4, and the mark of rule 30.
-- [ ] 1.3 `run_settings.py` and `meter_spend.py`: the settings, the meter with its lock
+- [x] 1.3 `run_settings.py` and `meter_spend.py`: the settings, the meter with its lock
       and held-back share, the stop check, and each refusal of
       `check_settings_before_run`. Rules 5, 21, 22, 23 and 24 on the meter alone, and
       the refusal of a hand-written prompt longer than `max_prompt_chars` in rule 10.
 
 ### Stage 2: Measuring a prompt
 
-- [ ] 2.1 `swap_points.py` and `call_model_with_openai.py`, and the scripted models of
+- [ ] 2.1 `call_model_with_openai.py`, and the scripted models of
       the examples. Tests: with a client answered by `httpx2.MockTransport`, the reply's
       text, bill and model version are carried through, and the worst case is not below
       the bill. Rule 23 for the built call.
@@ -88,7 +88,7 @@ checks passing, each pull request reviewed and merged.
       `improved`, one with a small difference and few groups gives `inconclusive`, and
       one where an example counts for only one prompt leaves it out of the difference.
       Rules 31, 32, 33 and 34.
-- [ ] 3.3 `search_with_gepa.py`: the adapter, the metered rewrite, the parents it
+- [ ] 3.3 `Search` and its types in `swap_points.py`, and `search_with_gepa.py`: the adapter, the metered rewrite, the parents it
       observes, every parameter by name, merge off. Tests: the parents agree with GEPA's
       for the candidates it lists. Rules 6, 7, 25 and 46.
 
@@ -129,4 +129,11 @@ None.
 Step 0.1 set up the project, the checks, the hooks, CI and the community files. Private
 vulnerability reporting waits for the maintainer, as `docs/PROPOSED.md` says. Step 1.1
 added the pinned packages and the tests of what the library relies on in them.
-Step 1.2 reads the examples and makes, checks, marks and extends the splits.
+Step 1.2 reads the examples and makes, checks, marks and extends the splits. Step 1.3
+added the settings, the meter and the types of a model call in `swap_points.py`.
+
+- For step 2.3: the stop check asks for the next call's worst case. The harness asks it
+  before a case and before a retry, without saying which, so give it the larger of the
+  two.
+- For step 3.3: `SearchInputs` needs `Measurement` from `measure_prompt.py`, which
+  imports `ModelCall` from `swap_points.py`. Avoid the import cycle.
