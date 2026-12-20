@@ -50,9 +50,11 @@ def test_negative_mean_squared_error_is_zero_when_perfect_and_falls_with_the_err
     assert negative_mean_squared_error([(1, 4), (5, 4.0)]) == -5.0
 
 
-def test_a_squared_error_of_something_that_is_not_a_number_is_refused() -> None:
+def test_a_squared_error_of_something_that_is_not_a_finite_number_is_refused() -> None:
     with pytest.raises(TypeError, match="needs numbers, not '4'"):
         negative_mean_squared_error([(4, "4")])
+    with pytest.raises(ValueError, match="needs finite numbers, not nan"):
+        negative_mean_squared_error([(4, float("nan"))])
 
 
 def test_the_mean_score_gives_the_task_s_score_the_output_first() -> None:
@@ -62,3 +64,9 @@ def test_the_mean_score_gives_the_task_s_score_the_output_first() -> None:
     metric = mean_score_with(half_for_an_unsure_output)
 
     assert metric([("a", "a"), ("b", "unsure"), ("a", "b"), ("b", "b")]) == 0.625
+
+
+def test_equal_scores_have_the_same_mean_however_many_they_are() -> None:
+    metric = mean_score_with(lambda output, label: 0.1)
+
+    assert metric([("a", "a")] * 3) == metric([("a", "a")] * 4) == 0.1
