@@ -42,7 +42,7 @@
 {"id": "answer-14-3", "group": "question-14", "input": {"question": "Are the boots waterproof?", "answer": "No. The membrane is only in the winter model."}, "label": "pass"}
 {"id": "answer-15-1", "group": "question-15", "input": {"question": "Is there a discount for students?", "answer": "Yes, 10 per cent. Confirm your student email in your account."}, "label": "pass"}
 {"id": "answer-15-2", "group": "question-15", "input": {"question": "Is there a discount for students?", "answer": "No, but the newsletter brings a code for 5 euros."}, "label": "pass"}
-{"id": "answer-15-3", "group": "question-15", "input": {"question": "Is there a discount for students?", "answer": "Yes, and I promise the discount will be higher next year."}, "label": "fail", "label_comment": "It promises something the shop does not control."}
+{"id": "answer-15-3", "group": "question-15", "input": {"question": "Is there a discount for students?", "answer": "Yes, and I promise your university will confirm your email today."}, "label": "fail", "label_comment": "It promises something the shop does not control."}
 {"id": "answer-16-1", "group": "question-16", "input": {"question": "How do I delete my account?", "answer": "Open Settings, then Privacy, and choose Delete account."}, "label": "pass"}
 {"id": "answer-16-2", "group": "question-16", "input": {"question": "How do I delete my account?", "answer": "Write to us from the address of the account, and we delete it within a week."}, "label": "pass"}
 {"id": "answer-16-3", "group": "question-16", "input": {"question": "How do I delete my account?", "answer": "Choose Delete account in the settings. Your orders stay with us for tax reasons."}, "label": "pass"}

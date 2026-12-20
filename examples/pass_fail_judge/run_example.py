@@ -1,6 +1,7 @@
 """Runs the pass or fail judge from start to end.
 
-From the project's folder: `uv run python -m examples.pass_fail_judge.run_example`
+From the project's folder: `uv run python -m examples.pass_fail_judge.run_example`.
+With the models named in `.env`, put `--env-file .env` after `uv run`.
 """
 
 from pathlib import Path
@@ -29,8 +30,8 @@ FOLDER = Path(__file__).parent
 EXAMPLES_PATH = FOLDER / "examples.jsonl"
 HAND_WRITTEN_PROMPT = (FOLDER / "hand_written_prompt.txt").read_text("utf-8").strip()
 
-# The names and prices are those of the scripted models. `choose_models` puts the ones in
-# the environment in their place.
+# `choose_models` puts the names and prices in the environment in place of these. The
+# scripted models bill by the character and read no prices.
 SETTINGS = RunSettings(
     task_model=ModelSettings("scripted", 0.0, 1000, 0.0, 0.0),
     rewrite_model=ModelSettings("scripted", 1.0, 4000, 0.0, 0.0),

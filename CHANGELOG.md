@@ -36,7 +36,7 @@ the same day adds a number, as in `2026-12-20.1`.
   hand-written prompt, searches, accepts or refuses, tests the winner once and saves the
   run to its folder.
 - Three examples with made-up data that run with no network and no key: a pass or fail
-  judge, a judge that scores 1 to 5, and a classification task. They use the models named
-  in `.env` when there are any.
+  judge, a judge that scores 1 to 5, and a classification task. With
+  `--env-file .env` they use the models named there.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull
   request template.

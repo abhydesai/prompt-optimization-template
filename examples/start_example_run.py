@@ -36,7 +36,7 @@ def choose_models(
 ) -> tuple[RunSettings, ModelCalls]:
     """Take the models named in the environment, or the scripted ones with no endpoint.
 
-    With `OPENAI_BASE_URL` set, each model needs its name and its two prices, since the
+    With `OPENAI_BASE_URL` set, the SDK needs `OPENAI_API_KEY`, and each model needs its name and its two prices, since the
     budget in dollars rests on them. One that is missing ends the run before any call.
     """
     if not os.environ.get("OPENAI_BASE_URL"):
@@ -57,7 +57,8 @@ def new_run_dir(output_dir: Path) -> Path:
 
 
 def print_result(result: OptimizationResult) -> None:
-    """Say how the run ended and where its report is."""
+    """Say which models answered, how the run ended and where its report is."""
+    print(f"Task model: {', '.join(result.record.task_model_versions) or 'no reply'}")
     print(f"Verdict: {result.verdict.replace('_', ' ')}")
     print(f"Report: {result.report_path}")
 

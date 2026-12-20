@@ -47,8 +47,8 @@ def _verdict_and_test(record: RunRecord, metric: MetricDefinition) -> list[str]:
         if record.candidates[0].dev_metric is None:
             sections.append(
                 "The hand-written prompt has no metric on dev, so there was nothing to "
-                "compare a rewrite with. `measurements.jsonl` holds why its examples do "
-                "not count."
+                "compare a rewrite with. Too few of its examples count, for reasons held "
+                "in `measurements.jsonl`, or the metric has no number for those that do."
             )
         return [
             *sections,
