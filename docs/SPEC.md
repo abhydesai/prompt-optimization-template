@@ -87,7 +87,8 @@ gets 0 for an example that does not count.
 Each model has a meter for calls and dollars. A call is made only if one more call and its
 worst-case cost fit under the caps. Before the search, the task model's meter holds back
 what testing the hand-written prompt and a winner of the longest accepted length costs.
-The template's meter is the authority; GEPA's own caps are set as well.
+The template's meter is the authority; GEPA's own cap on evaluations is
+set as well.
 
 Every score and metric is higher-is-better. A lower-is-better measure is negated: the
 1 to 5 judge uses negative mean squared error, and the report shows mean squared error.

@@ -37,6 +37,14 @@ class ExampleResult:
     usd: float
 
 
+@dataclass(frozen=True)
+class Measurement:
+    """What one prompt gave on some examples."""
+
+    prompt_id: str
+    results: tuple[ExampleResult, ...]  # one per example, Not reached included
+
+
 # (label, output), of the examples that count
 type Pairs = Sequence[tuple[JsonValue, JsonValue]]
 

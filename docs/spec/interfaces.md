@@ -8,7 +8,7 @@ nothing in `src/` imports from them.
 
 | File | What it holds |
 |---|---|
-| `task_definition.py` | `Example`, `Unreadable`, `ExampleResult`, `MetricDefinition`, `TaskDefinition`, the built feedback function |
+| `task_definition.py` | `Example`, `Unreadable`, `ExampleResult`, `Measurement`, `MetricDefinition`, `TaskDefinition`, the built feedback function |
 | `load_examples.py` | Labelled examples read from JSONL, and the file's SHA-256 |
 | `split_examples.py` | Splits made by group, saved, read back and checked; the mark that a test split was scored; new examples added to tested splits |
 | `run_settings.py` | Model settings, the acceptance rule, the budget, and their check before any model call |
@@ -59,6 +59,11 @@ class ExampleResult:
     output: JsonValue | None         # set only when the state is Succeeded
     score: float | None              # set only when the state is Succeeded
     usd: float
+
+@dataclass(frozen=True)
+class Measurement:
+    prompt_id: str
+    results: tuple[ExampleResult, ...]   # one per example, Not reached included
 
 Pairs = Sequence[tuple[JsonValue, JsonValue]]          # (label, output), counted examples only
 
@@ -232,6 +237,7 @@ class Meter:
     def __init__(self, cap: ModelBudget, held_back: ModelBudget = ModelBudget(0, 0.0)) -> None
     def can_cover(self, worst_case_usd: float) -> bool  # reserves nothing
     def reserve(self, worst_case_usd: float) -> bool   # false, and nothing reserved, if it does not fit
+    def has_refused(self) -> bool      # from the first call that was found not to fit
     def settle(self, worst_case_usd: float, usd: float) -> None
     def release_held_back(self) -> None
     def spent(self) -> ModelBudget
@@ -263,11 +269,6 @@ def stop_when_budget_cannot_cover(meter: Meter,
 ## Measurement
 
 ```python
-@dataclass(frozen=True)
-class Measurement:
-    prompt_id: str
-    results: tuple[ExampleResult, ...]   # one per example, Not reached included
-
 @dataclass(frozen=True)
 class SplitMeasurement:
     measurement: Measurement
@@ -349,7 +350,8 @@ class SearchInputs:
     dev_ids: tuple[str, ...]
     measure_on_train: Callable[[str, Sequence[str]], Measurement]   # measure_batch
     score_on_dev: Callable[[str, Sequence[str]], tuple[float, ...]] # from measure_split
-    rewrite: Callable[[str], str]        # metered by the entry point
+    rewrite: Callable[[str], str | None] # metered by the entry point; none when refused
+    budget_was_refused: Callable[[], bool]   # true once either meter has refused a call
     max_example_evaluations: int
     seed: int
     work_dir: Path
@@ -358,7 +360,7 @@ class SearchInputs:
 class Proposal:
     prompt: str
     parent_prompt: str
-    order: int
+    order: int                           # from 1
 
 @dataclass(frozen=True)
 class SearchOutcome:
@@ -381,17 +383,28 @@ floats only. A proposal the search wants the rule to consider is scored on all o
   to `gepa.optimize` are example ids.
 - `evaluate` measures a batch of training ids through `measure_on_train`, or gets dev
   scores through `score_on_dev`, and returns one score per id.
-- `make_reflective_dataset` builds records from training results only: the rendered
-  input, the raw output, and `task.write_feedback`.
-- The rewriting model is passed as a function that calls `rewrite`. When the meter
-  refuses, `rewrite` returns the parent prompt without a call, and measurements return
-  Not reached, which the adapter scores 0. Nothing is raised into GEPA, and it
-  runs out its evaluation cap at no cost.
+- `make_reflective_dataset` gives records built from training results only: the rendered
+  input, the raw output, and `task.write_feedback`. An error raised by the task's own
+  functions ends the run.
+- The rewriting model is passed as a function that calls `rewrite`. Once a meter has
+  refused a call, the adapter makes no further call for the rest of GEPA's iteration: a
+  rewrite is empty and every score is 0. A stop callback then ends the search. Nothing
+  about the budget is raised into GEPA. The refusal is held for the whole search, since a
+  smaller call could still fit after a larger one was refused.
+- A blank rewrite, such as an empty reply gives, scores 0 on every example. It is not
+  measured and is not a proposal.
+- An error of the rewriting model is not raised either. GEPA asks once more, then gives
+  up that iteration and goes on, and the error is in its log.
 - Every parameter of `gepa.optimize` the adapter passes is passed by name. Merge is off,
-  so each candidate has one parent. GEPA's own caps are set from the budget.
+  so each candidate has one parent. GEPA's own cap on evaluations is set from the budget.
+  GEPA checks it between iterations, so the last one can pass it; the meters cannot be
+  passed.
 - GEPA's result lists only the candidates it kept. The adapter records every proposal
   as it sees it, with its parent: the prompt whose training results were last turned
-  into records for the rewriting model.
+  into records for the rewriting model. A prompt proposed twice is recorded once, and the
+  hand-written prompt is not a proposal.
+- GEPA gets no `run_dir`, with which it would carry on from a state it finds there. Its
+  log goes to `gepa_log.txt` in `work_dir`.
 
 ## Acceptance, test, record, entry point
 
@@ -552,6 +565,7 @@ All in the run folder, which must hold no `run.json` or `record.json` when the r
 |---|---|---|
 | `run.json` | Before the first model call | The settings, the rule, the budget, the seeds, the pinned versions, the SHA-256 of the examples and splits files |
 | `measurements.jsonl` | At the end of each read | One line per prompt and example: the prompt id, the split, the example id, the state, the problem if it does not count (the parser's reason or the error), the raw output, the score, the cost |
+| `search/gepa_log.txt` | During the search | GEPA's log, which holds each rewrite and any error of the rewriting model |
 | `reads/hand_written_test.json`, `reads/winner_test.json` | After the test | The two test reads, as the harness's `read_report_to_json` writes them |
 | `record.json` | At the end | The `RunRecord` |
 | `proposed_prompt.txt` | At the end | The winner's text |
