@@ -413,7 +413,7 @@ class Decision:
     kept: bool
     reason: ReasonCode
     compared_with: str | None            # the hand-written prompt's id; none for itself
-    gain: float | None                   # over the hand-written prompt, to 12 decimals
+    gain: float | None                   # over the hand-written prompt
 
 def accept_candidates(hand_written: DevScore, proposals: Sequence[DevScore],
                       rule: AcceptanceRule, max_prompt_chars: int) -> tuple[Decision, ...]
@@ -433,8 +433,8 @@ def winner_of(decisions: Sequence[Decision]) -> str
 | `accepted` | The winner |
 
 The hand-written prompt's decision is `hand_written`, kept when no proposal is accepted.
-A gain is rounded to 12 decimals, so a rounding error does not decide: 0.7 less 0.6 is a
-gain of 0.1.
+A rounding error does not decide: a gain of 0.1 from 0.6 to 0.7 is enough for a `min_gain`
+of 0.1, though in floats it falls just below.
 
 ```python
 Verdict = Literal["improved", "worse", "inconclusive", "no_rewrite_accepted"]

@@ -46,12 +46,17 @@ def test_the_highest_dev_metric_wins_if_its_gain_is_enough() -> None:
     )
 
 
-def test_a_gain_of_exactly_the_minimum_is_enough() -> None:
-    # 0.7 - 0.6 is 0.09999999999999998 in floats.
-    assert outcome(scored("hand", 0.6), scored("a", 0.7), min_gain=0.1) == (
-        "a",
-        ["accepted"],
-    )
+@pytest.mark.parametrize(
+    ("hand_written", "proposal", "min_gain"),
+    [(0.6, 0.7, 0.1), (0.0, 1 / 3, 1 / 3), (-100000.7, -100000.6, 0.1)],
+)
+def test_a_gain_of_exactly_the_minimum_is_enough(
+    hand_written: float, proposal: float, min_gain: float
+) -> None:
+    # In floats, 0.7 - 0.6 and the last gain fall just below 0.1.
+    assert outcome(
+        scored("hand", hand_written), scored("a", proposal), min_gain=min_gain
+    ) == ("a", ["accepted"])
 
 
 @pytest.mark.parametrize("metric", [0.3, 0.1 + 0.2, 0.2])
@@ -70,6 +75,15 @@ def test_of_two_equal_proposals_the_earlier_wins() -> None:
     assert outcome(scored("hand", 0.6), *proposals) == (
         "b",
         ["below_winner", "accepted", "below_winner"],
+    )
+
+
+def test_of_two_close_proposals_the_higher_wins() -> None:
+    proposals = scored("a", 0.6), scored("b", 0.6000000000004)
+
+    assert outcome(scored("hand", 0.5), *proposals, min_gain=0.05) == (
+        "b",
+        ["below_winner", "accepted"],
     )
 
 
@@ -101,9 +115,10 @@ def test_a_proposal_with_no_dev_metric_is_not_accepted() -> None:
 def test_nothing_is_accepted_when_the_hand_written_prompt_has_no_dev_metric() -> None:
     hand_written = without_metric("hand", "not_measured")
 
-    assert outcome(hand_written, scored("a", 1.0), scored("b", 0.5)) == (
+    proposals = scored("a", 1.0), without_metric("b", "search_dropped")
+    assert outcome(hand_written, *proposals) == (
         "hand",
-        ["no_baseline", "no_baseline"],
+        ["no_baseline", "search_dropped"],
     )
 
 

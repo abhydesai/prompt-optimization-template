@@ -35,7 +35,8 @@ What the library must hold. Each rule has a test with made-up data and scripted 
     longer.
 11. A proposal with no dev metric is never accepted. Its reason is `search_dropped` if no
     dev example was measured, and `not_measured` otherwise. When the hand-written prompt
-    has no dev metric, no proposal is accepted, and each reason is `no_baseline`.
+    has no dev metric, no proposal is accepted, and a proposal that has one is
+    `no_baseline` unless it is `too_long`.
 12. `run.json` holds the rule and the budget, and exists before the first model call.
 13. Decisions depend only on the dev metrics, the proposals' order and lengths, and the
     rule.
