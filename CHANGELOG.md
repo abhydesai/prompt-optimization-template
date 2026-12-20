@@ -32,5 +32,8 @@ the same day adds a number, as in `2026-12-20.1`.
   a bootstrap over groups, and the verdict.
 - The record of a run, saved as JSON, and a Markdown report of it that gives the verdict
   and the test before the proposed prompt.
+- `optimize_prompt`, the one entry point: it checks the settings, measures the
+  hand-written prompt, searches, accepts or refuses, tests the winner once and saves the
+  run to its folder.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull
   request template.

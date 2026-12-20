@@ -79,6 +79,7 @@ def run_with(rewrite: str = REWRITE, test: TestComparison = TESTED) -> RunRecord
         search_ended="budget_spent",
         task_model_spent=ModelBudget(40, 0.5),
         rewrite_model_spent=ModelBudget(2, 0.25),
+        rewrite_calls_failed=0,
         task_model_name="small",
         rewrite_model_name="large",
         task_model_versions=("small-1", "small-2"),
@@ -177,7 +178,7 @@ def test_the_reasons_agree_with_a_metric_that_is_shown_as_lower_is_better() -> N
 
     report = render_run_report(record, HAND_WRITTEN, SCORES)
 
-    assert "| +0.75 | 0.0300 | accepted: the largest gain on dev |" in report
+    assert "| +0.75 | 0.0300 | accepted: the largest gain on dev of those" in report
     assert "| 1.35 | 100.0% | +0.4 | 0.0300 | another rewrite has a larger gain" in report
 
 
@@ -197,3 +198,15 @@ def test_a_bar_in_the_metric_s_name_does_not_add_a_column() -> None:
     report = render_run_report(run_with(), HAND_WRITTEN, task)
 
     assert r"| a\|b | 1.5 | 0.25 |" in report
+
+
+def test_a_gain_just_short_of_the_smallest_does_not_look_equal_to_it() -> None:
+    short = candidate(
+        "ccc", "Score it.", Decision("ccc", False, "gain_below_minimum", "aaa", 0.199999)
+    )
+    record = run_with()
+    record = replace(record, candidates=(*record.candidates, short))
+
+    report = render_run_report(record, HAND_WRITTEN, SCORES)
+
+    assert "| +0.199999 | 0.0300 | the gain on dev is below the smallest gain" in report

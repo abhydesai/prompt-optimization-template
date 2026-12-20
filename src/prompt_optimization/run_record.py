@@ -45,6 +45,7 @@ class RunRecord:
     search_ended: str
     task_model_spent: ModelBudget
     rewrite_model_spent: ModelBudget
+    rewrite_calls_failed: int  # that ended in an error
     task_model_name: str  # as set
     rewrite_model_name: str
     task_model_versions: tuple[str, ...]  # as the replies gave them

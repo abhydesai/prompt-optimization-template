@@ -70,6 +70,7 @@ def record_with(test: TestComparison) -> RunRecord:
         search_ended="search_completed",
         task_model_spent=ModelBudget(11, 0.03),
         rewrite_model_spent=ModelBudget(1, 0.03),
+        rewrite_calls_failed=0,
         task_model_name="small",
         rewrite_model_name="large",
         task_model_versions=("small-1", "small-2"),
