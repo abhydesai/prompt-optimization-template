@@ -321,6 +321,10 @@ and is none when the outcome is not Evaluable.
   refuses ids of which some were measured before for that prompt in another call.
 - `scores_for_search` gives each example its score, and 0 to one that did not count.
 
+An example's cost adds up its attempts. One that brought no bill by the end of the read
+stands at its worst case, also when a late reply then settles it on the meter, so the
+examples' costs can add up to more than the meter's spend.
+
 One line per result is appended to `measurements.jsonl` at the end of each read.
 
 ```python
