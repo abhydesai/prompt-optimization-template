@@ -399,6 +399,8 @@ floats only. A proposal the search wants the rule to consider is scored on all o
   so each candidate has one parent. GEPA's own cap on evaluations is set from the budget.
   GEPA checks it between iterations, so the last one can pass it; the meters cannot be
   passed.
+  With a budget that covers no more than the test and one dev measurement, the search ends
+  as `search_completed` before it asks for a rewrite.
 - GEPA's result lists only the candidates it kept. The adapter records every proposal
   as it sees it, with its parent: the prompt whose training results were last turned
   into records for the rewriting model. A prompt proposed twice is recorded once, and the
