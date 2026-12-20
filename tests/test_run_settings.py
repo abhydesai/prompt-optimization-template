@@ -127,6 +127,24 @@ def test_a_budget_that_covers_only_part_of_the_test_and_one_dev_read_is_refused(
         check(tmp_path, with_task_budget(calls, usd - 0.0001))
 
 
+def test_a_budget_the_calls_fit_exactly_is_not_refused_over_a_rounding_error(
+    tmp_path: Path,
+) -> None:
+    class OnePriceACall(PricedByTheByte):
+        def worst_case_usd(self, request: ModelRequest) -> float:
+            return 0.058823529411764705  # 17 calls come to just under a dollar
+
+    ids = [str(n) for n in range(13)]
+    examples = [Example(i, i, {"text": i}, "pass", None) for i in ids]
+    splits = Splits((), tuple(ids[:9]), tuple(ids[9:]), "sha-1", 0, None)
+    models = ModelCalls(task=OnePriceACall(), rewrite=OnePriceACall())
+    settings = replace(with_task_budget(17, 1.0), retries=0)
+
+    check_settings_before_run(
+        settings, splits, examples, PROMPT, TASK, models, tmp_path / "run"
+    )
+
+
 @pytest.mark.parametrize("winner", ["w" * 20, "\N{GRINNING FACE}" * 20])
 def test_the_held_back_share_covers_every_attempt_on_a_winner_of_the_longest_length(
     winner: str,
@@ -142,6 +160,27 @@ def test_the_held_back_share_covers_every_attempt_on_a_winner_of_the_longest_len
     assert meter.spent().calls == held_back.calls
 
 
+@pytest.mark.parametrize("usd_per_byte", [0.1 / 3, 0.2 / 7, 0.7 / 11, 1.1 / 13])
+def test_the_held_back_share_is_not_rounded_below_the_calls_it_is_for(
+    usd_per_byte: float,
+) -> None:
+    class UnevenlyPriced(PricedByTheByte):
+        def worst_case_usd(self, request: ModelRequest) -> float:
+            return super().worst_case_usd(request) * usd_per_byte
+
+    model = UnevenlyPriced()
+    models = ModelCalls(task=model, rewrite=model)
+    settings = [replace(SETTINGS, max_prompt_chars=chars) for chars in range(10, 60)]
+    for longest in settings:
+        held_back = held_back_for_test(longest, SPLITS, EXAMPLES, PROMPT, TASK, models)
+        meter = Meter(held_back)
+        for prompt in (PROMPT, "\U0010ffff" * longest.max_prompt_chars):
+            for example in EXAMPLES[3:]:
+                request = ModelRequest(prompt, TASK.render_input(example.input))
+                for _ in range(1 + SETTINGS.retries):
+                    assert meter.reserve(model.worst_case_usd(request))
+
+
 @pytest.mark.parametrize(
     "changed",
     [
@@ -150,7 +189,9 @@ def test_the_held_back_share_covers_every_attempt_on_a_winner_of_the_longest_len
         {"min_test_groups": 1},
         {"retries": -1},
         {"call_time_out_seconds": 0},
+        {"call_time_out_seconds": float("inf")},
         {"budget": Budget(ModelBudget(1000, float("inf")), ModelBudget(10, 1.0))},
+        {"budget": Budget(ModelBudget(1000, 100.0), ModelBudget(-1, 1.0))},
     ],
 )
 def test_a_setting_out_of_its_range_is_refused(

@@ -5,13 +5,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
+from threading import TIMEOUT_MAX
 
 from prompt_optimization.split_examples import Splits
 from prompt_optimization.swap_points import ModelCall, ModelCalls, ModelRequest
 from prompt_optimization.task_definition import Example, TaskDefinition
 
-# No character is longer than this one in UTF-8, so a prompt made of it costs at least as
-# much as any other of the same length.
+# No character is longer than this one in UTF-8. By the contract of `worst_case_usd`, a
+# prompt made of it has a worst case no lower than any other of at most its length.
 _WIDEST_CHARACTER = "\U0010ffff"
 
 
@@ -109,12 +110,12 @@ def check_settings_before_run(
     test = held_back_for_test(
         settings, splits, examples, hand_written_prompt, task, models
     )
-    dev = _worst_case_of_measuring(
+    dev_calls, dev_usd = _worst_case_of_measuring(
         [hand_written_prompt], splits.dev, by_id, task, models.task, settings.retries
     )
     cap = settings.budget.task_model
-    calls = test.calls + dev.calls
-    usd = exact_usd(test.usd) + exact_usd(dev.usd)
+    calls = test.calls + dev_calls
+    usd = exact_usd(test.usd) + dev_usd
     if calls > cap.calls or usd > exact_usd(cap.usd):
         raise SettingsError(
             f"the task model's budget is {cap.calls} calls and ${cap.usd}; the test and "
@@ -135,7 +136,7 @@ def held_back_for_test(
     The winner is not known yet, so it is taken to be the costliest prompt of
     `max_prompt_chars`.
     """
-    return _worst_case_of_measuring(
+    calls, usd = _worst_case_of_measuring(
         [hand_written_prompt, _WIDEST_CHARACTER * settings.max_prompt_chars],
         splits.test,
         {example.id: example for example in examples},
@@ -143,6 +144,7 @@ def held_back_for_test(
         models.task,
         settings.retries,
     )
+    return ModelBudget(calls, _rounded_up(usd))
 
 
 def exact_usd(usd: float) -> Fraction:
@@ -157,7 +159,7 @@ def _worst_case_of_measuring(
     task: TaskDefinition,
     model_call: ModelCall,
     retries: int,
-) -> ModelBudget:
+) -> tuple[int, Fraction]:
     """Add up every attempt on every example, each at its worst case."""
     inputs = [task.render_input(examples_by_id[i].input) for i in example_ids]
     once = sum(
@@ -169,9 +171,7 @@ def _worst_case_of_measuring(
         Fraction(0),
     )
     attempts = 1 + retries
-    return ModelBudget(
-        calls=len(prompts) * len(inputs) * attempts, usd=_rounded_up(once * attempts)
-    )
+    return len(prompts) * len(inputs) * attempts, once * attempts
 
 
 def _rounded_up(amount: Fraction) -> float:
@@ -181,16 +181,17 @@ def _rounded_up(amount: Fraction) -> float:
 
 
 def _refuse_values_out_of_range(settings: RunSettings) -> None:
-    budget = settings.budget
-    usd = (budget.task_model.usd, budget.rewrite_model.usd)
+    budgets = (settings.budget.task_model, settings.budget.rewrite_model)
     in_range = {
         "min_gain is zero or more": 0 <= settings.rule.min_gain < math.inf,
         "completeness_floor is from 0 to 1": 0 <= settings.completeness_floor <= 1,
         "min_test_groups is 2 or more": settings.min_test_groups >= 2,
         "retries is zero or more": settings.retries >= 0,
-        "call_time_out_seconds is above zero": settings.call_time_out_seconds > 0,
-        "a budget in dollars is zero or more, and finite": all(
-            0 <= amount < math.inf for amount in usd
+        "call_time_out_seconds is above zero, and one a thread can wait": (
+            0 < settings.call_time_out_seconds <= TIMEOUT_MAX
+        ),
+        "a budget is zero or more calls and dollars, and finite": all(
+            budget.calls >= 0 and 0 <= budget.usd < math.inf for budget in budgets
         ),
     }
     for requirement, holds in in_range.items():

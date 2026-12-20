@@ -133,7 +133,8 @@ Step 1.2 reads the examples and makes, checks, marks and extends the splits. Ste
 added the settings, the meter and the types of a model call in `swap_points.py`.
 
 - For step 2.3: the stop check asks for the next call's worst case. The harness asks it
-  before a case and before a retry, without saying which, so give it the larger of the
-  two.
+  before a case and before a retry, without saying which. Give it the larger of the two,
+  and the next case's alone once a case has used its `1 + retries` attempts; otherwise
+  a test that is fully held back could stop early.
 - For step 3.3: `SearchInputs` needs `Measurement` from `measure_prompt.py`, which
   imports `ModelCall` from `swap_points.py`. Avoid the import cycle.

@@ -158,7 +158,8 @@ class ModelReply:
     model_version: str               # the model name the endpoint returned
 
 class ModelCall(Protocol):                                                # SWAP POINT
-    def worst_case_usd(self, request: ModelRequest) -> float: ...        # never below the bill
+    # never below the bill, and not lower for a text of as many characters and bytes or more
+    def worst_case_usd(self, request: ModelRequest) -> float: ...
     def __call__(self, request: ModelRequest) -> ModelReply: ...
 
 def openai_model_call(settings: ModelSettings, client: openai.OpenAI | None = None) -> ModelCall
@@ -248,7 +249,9 @@ def stop_when_budget_cannot_cover(meter: Meter,
   prompt and a prompt of `max_prompt_chars` on every test example,
   `2 × test examples × (1 + retries)` calls. `held_back_for_test` works it out from the
   test split; the developer does not set it. The longest prompt is taken at four bytes a
-  character, the most UTF-8 uses.
+  character, the most UTF-8 uses. This holds for every winner because a model call's
+  worst case grows with the characters and bytes of the text. A model billed in another
+  unit, such as words, states its worst case from the characters.
 - The budget must also cover one dev measurement of the hand-written prompt, with its
   retries.
 - The rewriting model has no held-back share.

@@ -25,7 +25,13 @@ class ModelCall(Protocol):
     """The swap point for a model: one request, one reply, and the most it can cost."""
 
     def worst_case_usd(self, request: ModelRequest) -> float:
-        """Give a cost the bill of this request is never above."""
+        """Give a cost the bill of this request is never above.
+
+        It is not lower for a text of at least as many characters and as many bytes. The
+        test's share of the budget is worked out before the winner is known, from a
+        stand-in of the longest accepted length. A model billed in another unit, such as
+        words, states its worst case from the characters.
+        """
         ...
 
     def __call__(self, request: ModelRequest) -> ModelReply:
