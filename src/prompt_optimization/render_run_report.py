@@ -44,6 +44,12 @@ def _verdict_and_test(record: RunRecord, metric: MetricDefinition) -> list[str]:
         f"**{test.verdict.replace('_', ' ').capitalize()}**: {test.reason}.",
     ]
     if test.verdict == "no_rewrite_accepted":
+        if record.candidates[0].dev_metric is None:
+            sections.append(
+                "The hand-written prompt has no metric on dev, so there was nothing to "
+                "compare a rewrite with. `measurements.jsonl` holds why its examples do "
+                "not count."
+            )
         return [
             *sections,
             f"The smallest gain set before the run: {_number(record.min_gain)}.",

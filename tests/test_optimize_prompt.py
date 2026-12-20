@@ -21,12 +21,21 @@ from prompt_optimization.run_settings import (
     RunSettings,
     SettingsError,
 )
+from prompt_optimization.search_with_gepa import search_with_gepa
 from prompt_optimization.split_examples import Splits, read_splits, save_splits
-from prompt_optimization.swap_points import ModelCalls, ModelRequest
+from prompt_optimization.swap_points import (
+    ModelCalls,
+    ModelRequest,
+    Proposal,
+    Search,
+    SearchInputs,
+    SearchOutcome,
+)
 from prompt_optimization.task_definition import (
     JsonValue,
     MetricDefinition,
     TaskDefinition,
+    Unreadable,
     feedback_from_label_and_comment,
 )
 
@@ -44,7 +53,7 @@ def is_label(output: JsonValue, label: JsonValue) -> float:
 TASK = TaskDefinition(
     name="yes or nah",
     render_input=lambda fields: str(fields["text"]),
-    parse_output=lambda reply: reply,
+    parse_output=lambda reply: Unreadable("unclear") if reply == "?" else reply,
     score_example=is_label,
     metric=MetricDefinition("accuracy", mean_score_with(is_label)),
     write_feedback=feedback_from_label_and_comment,
@@ -91,6 +100,8 @@ class Workspace:
         self.rewrite_requests: list[str] = []
         self.tests_marked_by: set[str | None] = set()
         self.run_json_was_there = True
+        self.fails_on: set[str] = set()
+        self.unclear_on: set[str] = set()
         self._right_answers = right_answers
         self.write_rewrite: Callable[[ModelRequest], str] = replies_in_turn(
             [f"```\n{rewrite}\n```" for rewrite in rewrites]
@@ -108,10 +119,10 @@ class Workspace:
         ]
         self.examples_path.write_text("\n".join(map(json.dumps, lines)))
         sha256 = sha256_of_file(self.examples_path)
-        splits = Splits(IDS["train"], IDS["dev"], IDS["test"], sha256, 0, None)
+        splits = Splits(IDS["train"], IDS["dev"], IDS["test"], sha256, 7, None)
         save_splits(splits, self.splits_path)
 
-    def run(self) -> OptimizationResult:
+    def run(self, search: Search = search_with_gepa) -> OptimizationResult:
         # Every reply has the longest length, so every bill is the worst case.
         return optimize_prompt(
             TASK,
@@ -124,6 +135,7 @@ class Workspace:
                 rewrite=ScriptedModel("large-1", self._rewrite, longest_reply=60),
             ),
             self.run_dir,
+            search,
         )
 
     def sent(self, split: str) -> list[tuple[str, str]]:
@@ -140,6 +152,10 @@ class Workspace:
         if split == "test":
             self.tests_marked_by.add(read_splits(self.splits_path).test_scored_by)
         self.task_requests.append((prompt, example_id))
+        if example_id in self.fails_on:
+            raise ConnectionError("no route")
+        if example_id in self.unclear_on:
+            return "?"
         right = self._right_answers.get(prompt, {}).get(split, 0)
         return "yes" if int(number) < right else "nah"
 
@@ -227,6 +243,7 @@ def test_what_was_set_is_saved_before_the_first_call(tmp_path: Path) -> None:
     assert saved["settings"]["budget"]["task_model"] == {"calls": 80, "usd": 100.0}
     assert saved["versions"]["gepa"] == "0.1.4"
     assert saved["splits_sha256"] == splits_sha256
+    assert (saved["settings"]["seed"], saved["splits_seed"]) == (0, 7)
     assert saved["examples_sha256"] == sha256_of_file(work.examples_path)
 
 
@@ -341,3 +358,45 @@ def test_a_run_in_which_every_rewrite_failed_says_so(tmp_path: Path) -> None:
     )
     assert "no route" in (work.run_dir / "search" / "gepa_log.txt").read_text()
     assert prompt_id_of(HAND_WRITTEN) == result.record.candidates[0].prompt_id
+
+
+def test_failed_and_unclear_replies_count_in_the_record_as_they_did_in_the_run(
+    tmp_path: Path,
+) -> None:
+    def measure_one_rewrite(inputs: SearchInputs) -> SearchOutcome:
+        inputs.measure_on_train(BETTER, IDS["train"][:4])
+        inputs.score_on_dev(BETTER, inputs.dev_ids)
+        return SearchOutcome((Proposal(BETTER, HAND_WRITTEN, 1),), "search_completed")
+
+    settings = replace(SETTINGS, retries=1, completeness_floor=0.9)
+    work = Workspace(tmp_path, IMPROVES, settings=settings)
+    work.fails_on, work.unclear_on = {"train-0"}, {"train-1", "dev-0"}
+
+    result = work.run(measure_one_rewrite)
+
+    record = result.record
+    hand_written, rewrite = record.candidates
+    assert (rewrite.train_examples_measured, rewrite.train_mean_score) == (4, 0.5)
+    assert rewrite.task_calls == (4 + 2) + (SIZE + 1)  # three were asked again
+    assert (rewrite.dev_metric, rewrite.decision.reason) == (None, "not_measured")
+    assert hand_written.task_usd + rewrite.task_usd == pytest.approx(
+        record.task_model_spent.usd
+    )
+    assert "The hand-written prompt has no metric on dev" in (
+        result.report_path.read_text()
+    )
+
+
+@pytest.mark.parametrize("split", ["dev", "test"])
+def test_a_search_cannot_read_the_replies_on_dev_or_test(
+    tmp_path: Path, split: str
+) -> None:
+    def read_held_out_replies(inputs: SearchInputs) -> SearchOutcome:
+        inputs.measure_on_train(BETTER, IDS[split])
+        return SearchOutcome((), "search_completed")
+
+    work = Workspace(tmp_path, IMPROVES)
+
+    with pytest.raises(ValueError, match=f"not in the training split: {split}-0"):
+        work.run(read_held_out_replies)
+    assert len(work.task_requests) == SIZE  # the hand-written prompt on dev

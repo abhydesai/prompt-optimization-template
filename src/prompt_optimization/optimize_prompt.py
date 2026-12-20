@@ -45,7 +45,11 @@ from prompt_optimization.run_settings import (
     held_back_for_test,
 )
 from prompt_optimization.search_with_gepa import search_with_gepa
-from prompt_optimization.split_examples import load_splits, mark_test_split_scored
+from prompt_optimization.split_examples import (
+    Splits,
+    load_splits,
+    mark_test_split_scored,
+)
 from prompt_optimization.swap_points import (
     ModelCall,
     ModelCalls,
@@ -107,6 +111,7 @@ def optimize_prompt(
             "versions": {package: version(package) for package in _PACKAGES},
             "examples_sha256": examples_sha256,
             "splits_sha256": sha256_of_file(splits_path),
+            "splits_seed": splits.seed,
         },
     )
 
@@ -128,7 +133,7 @@ def optimize_prompt(
         settings.completeness_floor,
         run_dir / "measurements.jsonl",
     )
-    notes = _SearchNotes(measurer, splits.dev, rewrite_model, rewrite_meter)
+    notes = _SearchNotes(measurer, splits, rewrite_model, rewrite_meter)
     notes.measure_on_dev(hand_written_prompt)
 
     outcome = search(
@@ -258,12 +263,13 @@ class _SearchNotes:
     def __init__(
         self,
         measurer: PromptMeasurer,
-        dev_ids: tuple[str, ...],
+        splits: Splits,
         rewrite_model: _NotedModel,
         rewrite_meter: Meter,
     ) -> None:
         self._measurer = measurer
-        self._dev_ids = dev_ids
+        self._train_ids = frozenset(splits.train)
+        self._dev_ids = splits.dev
         self._rewrite_model = rewrite_model
         self._rewrite_meter = rewrite_meter
         self._on_train: defaultdict[str, dict[str, ExampleResult]] = defaultdict(dict)
@@ -271,7 +277,10 @@ class _SearchNotes:
         self._rewrite_usd: dict[str, float] = {}
 
     def measure_on_train(self, prompt: str, example_ids: Sequence[str]) -> Measurement:
-        """Measure a prompt on training examples."""
+        """Measure a prompt on training examples, the only ones a search reads replies of."""
+        others = sorted(set(example_ids) - self._train_ids)
+        if others:
+            raise ValueError(f"not in the training split: {', '.join(others)}")
         self._note_the_cost_of_writing(prompt)
         measurement = self._measurer.measure_batch(prompt, example_ids)
         self._on_train[prompt] |= {r.example_id: r for r in measurement.results}

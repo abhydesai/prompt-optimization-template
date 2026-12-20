@@ -194,7 +194,7 @@ class RunSettings:
     rewrite_model: ModelSettings
     rule: AcceptanceRule
     budget: Budget
-    call_time_out_seconds: float
+    call_time_out_seconds: float     # for the task model; the rewriting one sets its own
     completeness_floor: float        # from 0 to 1: the share of examples that must count
     min_test_groups: int             # 2 or more
     max_prompt_chars: int            # the longest prompt the run accepts
@@ -348,7 +348,7 @@ class SearchInputs:
     task: TaskDefinition
     train: tuple[Example, ...]
     dev_ids: tuple[str, ...]
-    measure_on_train: Callable[[str, Sequence[str]], Measurement]   # measure_batch
+    measure_on_train: Callable[[str, Sequence[str]], Measurement]   # measure_batch, for training ids only
     score_on_dev: Callable[[str, Sequence[str]], tuple[float, ...]] # from measure_split
     rewrite: Callable[[str], str | None] # metered by the entry point; none when refused
     budget_was_refused: Callable[[], bool]   # true once either meter has refused a call
@@ -577,7 +577,7 @@ final test are fixed.
 
 ## The files a run writes
 
-All in the run folder, which must hold no `run.json` or `record.json` when the run starts.
+All in the run folder, which must hold none of them when the run starts.
 
 | File | When | What it holds |
 |---|---|---|
