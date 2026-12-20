@@ -3,6 +3,7 @@
 import math
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Literal
 
 from prompt_optimization.run_settings import AcceptanceRule
@@ -104,20 +105,25 @@ def _why_refused(
         return proposal.why_no_metric or "not_measured"
     if hand_written_metric is None:
         return "no_baseline"
-    if not _is_above(proposal.metric, hand_written_metric):
-        return "gain_below_minimum"
-    if _is_above(hand_written_metric + rule.min_gain, proposal.metric):
-        return "gain_below_minimum"
-    return None
+    if is_higher(proposal.metric, hand_written_metric) and gain_reaches(
+        proposal.metric, hand_written_metric, rule.min_gain
+    ):
+        return None
+    return "gain_below_minimum"
 
 
-def same_but_for_rounding(one: float, other: float) -> bool:
-    """Say whether two metrics differ by a rounding error at most.
+def gain_reaches(metric: float, over: float, gain: float) -> bool:
+    """Say whether a metric is higher than another by at least the gain given.
 
-    In floats, 0.7 is just below 0.6 + 0.1, and kappa can give one value in two ways.
+    A float is the nearest one to the number meant, so a gain of exactly the minimum, as
+    0.7 over 0.6 is for 0.1, can come out just short. The shortfall allowed is what this
+    rounding can make: one step between floats at each of the three numbers. It does not
+    cover a metric whose own arithmetic is off by more.
     """
-    return math.isclose(one, other, rel_tol=1e-12, abs_tol=1e-12)
+    shortfall = Fraction(gain) - (Fraction(metric) - Fraction(over))
+    return shortfall <= sum(Fraction(math.ulp(number)) for number in (metric, over, gain))
 
 
-def _is_above(one: float, other: float) -> bool:
-    return one > other and not same_but_for_rounding(one, other)
+def is_higher(metric: float, over: float) -> bool:
+    """Say whether a metric is above another by more than their rounding can make."""
+    return not gain_reaches(over, metric, 0.0)

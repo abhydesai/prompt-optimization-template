@@ -48,15 +48,33 @@ def test_the_highest_dev_metric_wins_if_its_gain_is_enough() -> None:
 
 @pytest.mark.parametrize(
     ("hand_written", "proposal", "min_gain"),
-    [(0.6, 0.7, 0.1), (0.0, 1 / 3, 1 / 3), (-100000.7, -100000.6, 0.1)],
+    [
+        (0.6, 0.7, 0.1),
+        (0.0, 1 / 3, 1 / 3),
+        (1 / 6, 1 / 3, 1 / 6),
+        (-100000.7, -100000.6, 0.1),
+        (-100000.2, -0.2, 100000.0),
+    ],
 )
 def test_a_gain_of_exactly_the_minimum_is_enough(
     hand_written: float, proposal: float, min_gain: float
 ) -> None:
-    # In floats, 0.7 - 0.6 and the last gain fall just below 0.1.
+    # In floats, some of these gains fall just below the minimum.
     assert outcome(
         scored("hand", hand_written), scored("a", proposal), min_gain=min_gain
     ) == ("a", ["accepted"])
+
+
+@pytest.mark.parametrize(
+    ("hand_written", "proposal", "min_gain"),
+    [(0.6, 0.6999999999, 0.1), (-2000000000008.0, -2000000000000.0, 9.0)],
+)
+def test_a_gain_just_below_the_minimum_is_not_enough(
+    hand_written: float, proposal: float, min_gain: float
+) -> None:
+    assert outcome(
+        scored("hand", hand_written), scored("a", proposal), min_gain=min_gain
+    ) == ("hand", ["gain_below_minimum"])
 
 
 @pytest.mark.parametrize("metric", [0.3, 0.1 + 0.2, 0.2])
