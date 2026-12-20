@@ -53,14 +53,16 @@ class ModelCalls:
 
 @dataclass(frozen=True)
 class SearchInputs:
-    """What a search is given. It holds no dev example, only their ids."""
+    """What a search is given. It holds no validation example, only their ids."""
 
     hand_written_prompt: str
     task: TaskDefinition
     train: tuple[Example, ...]
-    dev_ids: tuple[str, ...]
+    validation_ids: tuple[str, ...]
     measure_on_train: Callable[[str, Sequence[str]], Measurement]  # (prompt, ids)
-    score_on_dev: Callable[[str, Sequence[str]], tuple[float, ...]]  # (prompt, ids)
+    score_on_validation: Callable[
+        [str, Sequence[str]], tuple[float, ...]
+    ]  # (prompt, ids)
     rewrite: Callable[[str], str | None]  # none when the budget refuses the call
     budget_was_refused: Callable[[], bool]  # true from the first call that did not fit
     max_example_evaluations: int
@@ -88,8 +90,8 @@ class SearchOutcome:
 class Search(Protocol):
     """The swap point for a search.
 
-    It scores a proposal on all of `dev_ids` to have the acceptance rule consider it, and
-    makes no further call once `budget_was_refused` says so.
+    It scores a proposal on all of `validation_ids` to have the acceptance rule consider
+    it, and makes no further call once `budget_was_refused` says so.
     """
 
     def __call__(self, inputs: SearchInputs) -> SearchOutcome:

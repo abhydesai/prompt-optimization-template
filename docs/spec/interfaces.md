@@ -18,7 +18,7 @@ nothing in `src/` imports from them.
 | `measure_prompt.py` | `PromptMeasurer`: one prompt measured on a set of examples through the harness, with the task's metric wrapped as the eval's calculation |
 | `aggregate_metrics.py` | Cohen's kappa, negative mean squared error and mean score, as plain functions over pairs |
 | `search_with_gepa.py` | The built `Search`: a GEPA adapter and one call to `gepa.optimize`. The only module that imports `gepa` |
-| `accept_candidates.py` | The acceptance rule, a pure function over dev metrics |
+| `accept_candidates.py` | The acceptance rule, a pure function over validation metrics |
 | `compare_on_test.py` | The paired difference on test, its interval and the verdict |
 | `run_record.py` | The record's types, saved as JSON and read back |
 | `render_run_report.py` | The record as a Markdown report |
@@ -100,13 +100,13 @@ pairs have one label only, as in the harness's judge example.
 @dataclass(frozen=True)
 class SplitFractions:
     train: float
-    dev: float
+    validation: float
     test: float
 
 @dataclass(frozen=True)
 class Splits:
     train: tuple[str, ...]
-    dev: tuple[str, ...]
+    validation: tuple[str, ...]
     test: tuple[str, ...]
     examples_sha256: str
     seed: int
@@ -133,7 +133,7 @@ the new examples. The earlier examples must keep their group: the splits hold id
 changed group is not noticed.
 
 - Every earlier example keeps its place. The scored test split's examples move to train
-  and dev, in the fractions' proportion, by group.
+  and validation, in the fractions' proportion, by group.
 - The new test split holds only groups that were in no earlier split. A new example of an
   earlier group joins that group's split. New groups are shared out towards the
   fractions of the whole file, so when few groups are new, the test split takes them.
@@ -262,8 +262,8 @@ def stop_when_budget_cannot_cover(meter: Meter,
   character, the most UTF-8 uses. This holds for every winner because a model call's
   worst case grows with the characters and bytes of the text. A model billed in another
   unit, such as words, states its worst case from the characters.
-- The budget must also cover one dev measurement of the hand-written prompt, with its
-  retries.
+- The budget must also cover one validation measurement of the hand-written prompt, with
+  its retries.
 - The rewriting model has no held-back share.
 
 ## Measurement
@@ -284,7 +284,7 @@ class PromptMeasurer:
                  model_call: ModelCall, meter: Meter, time_out_seconds: float,
                  retries: int, completeness_floor: float, measurements_path: Path) -> None
     def measure_batch(self, prompt: str, example_ids: Sequence[str]) -> Measurement
-    def measure_split(self, prompt: str, split: Literal["dev", "test"],
+    def measure_split(self, prompt: str, split: Literal["validation", "test"],
                       example_ids: Sequence[str]) -> SplitMeasurement
 
 def scores_for_search(measurement: Measurement, example_ids: Sequence[str]) -> tuple[float, ...]
@@ -317,8 +317,8 @@ and is none when the outcome is not Evaluable.
 
 - `measure_batch` is for training batches. It sends only the pairs not already measured
   in this run and returns results; its metric is not used.
-- `measure_split` is for dev and test. The first call for a prompt and a split sends
-  every example in one read; a later call returns the saved `SplitMeasurement`. It
+- `measure_split` is for validation and test. The first call for a prompt and a split
+  sends every example in one read; a later call returns the saved `SplitMeasurement`. It
   refuses ids of which some were measured before for that prompt in another call.
 - `scores_for_search` gives each example its score, and 0 to one that did not count.
 
@@ -347,9 +347,9 @@ class SearchInputs:
     hand_written_prompt: str
     task: TaskDefinition
     train: tuple[Example, ...]
-    dev_ids: tuple[str, ...]
+    validation_ids: tuple[str, ...]
     measure_on_train: Callable[[str, Sequence[str]], Measurement]   # measure_batch, for training ids only
-    score_on_dev: Callable[[str, Sequence[str]], tuple[float, ...]] # from measure_split
+    score_on_validation: Callable[[str, Sequence[str]], tuple[float, ...]] # from measure_split
     rewrite: Callable[[str], str | None] # metered by the entry point; none when refused
     budget_was_refused: Callable[[], bool]   # true once either meter has refused a call
     max_example_evaluations: int
@@ -373,16 +373,16 @@ class Search(Protocol):                                                   # SWAP
 def search_with_gepa(inputs: SearchInputs) -> SearchOutcome
 ```
 
-The search never holds a dev or test example: it has dev ids, and `score_on_dev` returns
-floats only. A proposal the search wants the rule to consider is scored on all of
-`dev_ids`.
+The search never holds a validation or test example: it has validation ids, and
+`score_on_validation` returns floats only. A proposal the search wants the rule to
+consider is scored on all of `validation_ids`.
 
 **The GEPA adapter.**
 
 - The candidate has one named text, `instruction`. The train and validation sets passed
   to `gepa.optimize` are example ids.
-- `evaluate` measures a batch of training ids through `measure_on_train`, or gets dev
-  scores through `score_on_dev`, and returns one score per id.
+- `evaluate` measures a batch of training ids through `measure_on_train`, or gets
+  validation scores through `score_on_validation`, and returns one score per id.
 - `make_reflective_dataset` gives records built from training results only: the rendered
   input, the raw output, and `task.write_feedback`. An error raised by the task's own
   functions ends the run.
@@ -398,9 +398,9 @@ floats only. A proposal the search wants the rule to consider is scored on all o
 - Every parameter of `gepa.optimize` the adapter passes is passed by name. Merge is off,
   so each candidate has one parent. GEPA's own cap on evaluations is set from the budget.
   GEPA checks it between iterations, so the last one can pass it; the meters cannot be
-  passed. With a cap on calls that covers no more than the test and one dev measurement,
-  and dollars to spare, the search ends as `search_completed` before it asks for a
-  rewrite.
+  passed. With a cap on calls that covers no more than the test and one validation
+  measurement, and dollars to spare, the search ends as `search_completed` before it asks
+  for a rewrite.
 - GEPA's result lists only the candidates it kept. The adapter records every proposal
   as it sees it, with its parent: the prompt whose training results were last turned
   into records for the rewriting model. A prompt proposed twice is recorded once, and the
@@ -416,7 +416,7 @@ ReasonCode = WhyNoMetric | Literal["hand_written", "accepted", "gain_below_minim
                                    "below_winner", "too_long", "no_baseline"]
 
 @dataclass(frozen=True)
-class DevScore:
+class ValidationScore:
     prompt_id: str
     prompt_chars: int
     metric: float | None
@@ -430,8 +430,9 @@ class Decision:
     compared_with: str | None            # the hand-written prompt's id; none for itself
     gain: float | None                   # over the hand-written prompt
 
-def accept_candidates(hand_written: DevScore, proposals: Sequence[DevScore],
-                      rule: AcceptanceRule, max_prompt_chars: int) -> tuple[Decision, ...]
+def accept_candidates(hand_written: ValidationScore,
+                      proposals: Sequence[ValidationScore], rule: AcceptanceRule,
+                      max_prompt_chars: int) -> tuple[Decision, ...]
 def winner_of(decisions: Sequence[Decision]) -> str
 ```
 
@@ -440,9 +441,9 @@ def winner_of(decisions: Sequence[Decision]) -> str
 | Reason | When |
 |---|---|
 | `too_long` | The proposal is longer than `max_prompt_chars`, whatever its metric |
-| `search_dropped` | No dev example of it was measured |
-| `not_measured` | Its dev measurement has no number |
-| `no_baseline` | The hand-written prompt's dev measurement has no number |
+| `search_dropped` | No validation example of it was measured |
+| `not_measured` | Its validation measurement has no number |
+| `no_baseline` | The hand-written prompt's validation measurement has no number |
 | `gain_below_minimum` | Its gain is below `min_gain`, or not above zero |
 | `below_winner` | It passes the gain, and another proposal has a higher metric, or the same metric and came earlier |
 | `accepted` | The winner |
@@ -489,7 +490,7 @@ and 97.5th percentiles of the difference in the metric. Each example's two resul
 together. The level and the count are constants.
 
 The verdict reads an end of the interval within 0.000000001 of zero as zero, the
-tolerance that gains have on dev.
+tolerance that gains have on validation.
 
 A resample can lack a number: kappa has none when the resample drew one label only. Such
 a resample counts as below every difference for the lower end and above every one for
@@ -505,8 +506,8 @@ class CandidateRecord:
     order: int
     train_examples_measured: int
     train_mean_score: float | None
-    dev_metric: float | None
-    dev_completeness: float | None
+    validation_metric: float | None
+    validation_completeness: float | None
     task_calls: int
     task_usd: float
     rewrite_usd: float

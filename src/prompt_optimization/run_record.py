@@ -25,8 +25,8 @@ class CandidateRecord:
     order: int
     train_examples_measured: int
     train_mean_score: float | None
-    dev_metric: float | None
-    dev_completeness: float | None
+    validation_metric: float | None
+    validation_completeness: float | None
     task_calls: int
     task_usd: float
     rewrite_usd: float

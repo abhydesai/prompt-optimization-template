@@ -55,8 +55,8 @@ def candidate(prompt_id: str, prompt: str, decision: Decision) -> CandidateRecor
         order=0 if decision.reason == "hand_written" else 1,
         train_examples_measured=3,
         train_mean_score=0.5,
-        dev_metric=-1.0,
-        dev_completeness=1.0,
+        validation_metric=-1.0,
+        validation_completeness=1.0,
         task_calls=7,
         task_usd=0.01,
         rewrite_usd=0.02,
@@ -171,14 +171,16 @@ def test_a_difference_the_run_reads_as_zero_is_shown_as_zero(difference: float) 
 def test_the_reasons_agree_with_a_metric_that_is_shown_as_lower_is_better() -> None:
     loser = replace(
         candidate("ccc", "Score it.", Decision("ccc", False, "below_winner", "aaa", 0.4)),
-        dev_metric=-1.35,
+        validation_metric=-1.35,
     )
     record = run_with()
     record = replace(record, candidates=(*record.candidates, loser))
 
     report = render_run_report(record, HAND_WRITTEN, SCORES)
 
-    assert "| +0.75 | 0.0300 | accepted: the largest gain on dev of those" in report
+    assert (
+        "| +0.75 | 0.0300 | accepted: the largest gain on validation of those" in report
+    )
     assert "| 1.35 | 100.0% | +0.4 | 0.0300 | another rewrite has a larger gain" in report
 
 
@@ -209,4 +211,7 @@ def test_a_gain_just_short_of_the_smallest_does_not_look_equal_to_it() -> None:
 
     report = render_run_report(record, HAND_WRITTEN, SCORES)
 
-    assert "| +0.199999 | 0.0300 | the gain on dev is below the smallest gain" in report
+    assert (
+        "| +0.199999 | 0.0300 | the gain on validation is below the smallest gain"
+        in report
+    )

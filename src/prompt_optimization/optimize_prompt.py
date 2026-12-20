@@ -12,7 +12,7 @@ from threading import Lock
 
 from prompt_optimization.accept_candidates import (
     Decision,
-    DevScore,
+    ValidationScore,
     accept_candidates,
     winner_of,
 )
@@ -134,16 +134,16 @@ def optimize_prompt(
         run_dir / "measurements.jsonl",
     )
     notes = _SearchNotes(measurer, splits, rewrite_model, rewrite_meter)
-    notes.measure_on_dev(hand_written_prompt)
+    notes.measure_on_validation(hand_written_prompt)
 
     outcome = search(
         SearchInputs(
             hand_written_prompt=hand_written_prompt,
             task=task,
             train=tuple(by_id[i] for i in splits.train),
-            dev_ids=splits.dev,
+            validation_ids=splits.validation,
             measure_on_train=notes.measure_on_train,
-            score_on_dev=notes.score_on_dev,
+            score_on_validation=notes.score_on_validation,
             rewrite=notes.rewrite,
             budget_was_refused=lambda: (
                 task_meter.has_refused() or rewrite_meter.has_refused()
@@ -155,8 +155,8 @@ def optimize_prompt(
     )
 
     decisions = accept_candidates(
-        notes.dev_score_of(hand_written_prompt),
-        [notes.dev_score_of(proposal.prompt) for proposal in outcome.proposals],
+        notes.validation_score_of(hand_written_prompt),
+        [notes.validation_score_of(proposal.prompt) for proposal in outcome.proposals],
         settings.rule,
         settings.max_prompt_chars,
     )
@@ -269,11 +269,11 @@ class _SearchNotes:
     ) -> None:
         self._measurer = measurer
         self._train_ids = frozenset(splits.train)
-        self._dev_ids = splits.dev
+        self._validation_ids = splits.validation
         self._rewrite_model = rewrite_model
         self._rewrite_meter = rewrite_meter
         self._on_train: defaultdict[str, dict[str, ExampleResult]] = defaultdict(dict)
-        self._on_dev: dict[str, SplitMeasurement] = {}
+        self._on_validation: dict[str, SplitMeasurement] = {}
         self._rewrite_usd: dict[str, float] = {}
 
     def measure_on_train(self, prompt: str, example_ids: Sequence[str]) -> Measurement:
@@ -286,15 +286,21 @@ class _SearchNotes:
         self._on_train[prompt] |= {r.example_id: r for r in measurement.results}
         return measurement
 
-    def measure_on_dev(self, prompt: str) -> SplitMeasurement:
-        """Measure a prompt on the whole dev split."""
+    def measure_on_validation(self, prompt: str) -> SplitMeasurement:
+        """Measure a prompt on the whole validation split."""
         self._note_the_cost_of_writing(prompt)
-        self._on_dev[prompt] = self._measurer.measure_split(prompt, "dev", self._dev_ids)
-        return self._on_dev[prompt]
+        self._on_validation[prompt] = self._measurer.measure_split(
+            prompt, "validation", self._validation_ids
+        )
+        return self._on_validation[prompt]
 
-    def score_on_dev(self, prompt: str, example_ids: Sequence[str]) -> tuple[float, ...]:
-        """Measure a prompt on the whole dev split, and give the scores asked for."""
-        return scores_for_search(self.measure_on_dev(prompt).measurement, example_ids)
+    def score_on_validation(
+        self, prompt: str, example_ids: Sequence[str]
+    ) -> tuple[float, ...]:
+        """Measure a prompt on the whole validation split; give the scores asked for."""
+        return scores_for_search(
+            self.measure_on_validation(prompt).measurement, example_ids
+        )
 
     def rewrite(self, request_text: str) -> str | None:
         """Ask the rewriting model, or give none if its budget does not cover the call.
@@ -309,15 +315,15 @@ class _SearchNotes:
         self._rewrite_meter.settle(worst_case, reply.usd)
         return reply.text
 
-    def dev_score_of(self, prompt: str) -> DevScore:
+    def validation_score_of(self, prompt: str) -> ValidationScore:
         """Give what the acceptance rule needs of a prompt."""
-        split = self._on_dev.get(prompt)
+        split = self._on_validation.get(prompt)
         metric = split.metric if split else None
         was_measured = split is not None and any(
             result.state != NOT_REACHED for result in split.measurement.results
         )
         why_none = "not_measured" if was_measured else "search_dropped"
-        return DevScore(
+        return ValidationScore(
             prompt_id=prompt_id_of(prompt),
             prompt_chars=len(prompt),
             metric=metric,
@@ -356,7 +362,7 @@ class _SearchNotes:
             for result in self._on_train[prompt].values()
             if result.state != NOT_REACHED
         ]
-        on_dev = self._on_dev.get(prompt)
+        on_validation = self._on_validation.get(prompt)
         return CandidateRecord(
             prompt_id=decision.prompt_id,
             prompt=prompt,
@@ -364,8 +370,8 @@ class _SearchNotes:
             order=order,
             train_examples_measured=len(train_scores),
             train_mean_score=mean(train_scores) if train_scores else None,
-            dev_metric=on_dev.metric if on_dev else None,
-            dev_completeness=on_dev.completeness if on_dev else None,
+            validation_metric=on_validation.metric if on_validation else None,
+            validation_completeness=on_validation.completeness if on_validation else None,
             task_calls=task_model.calls[prompt],
             task_usd=float(task_model.usd[prompt]),
             rewrite_usd=self._rewrite_usd.get(prompt, 0.0),

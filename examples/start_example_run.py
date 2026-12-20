@@ -17,7 +17,7 @@ from prompt_optimization.split_examples import (
 )
 from prompt_optimization.swap_points import ModelCalls
 
-_FRACTIONS = SplitFractions(train=0.4, dev=0.3, test=0.3)
+_FRACTIONS = SplitFractions(train=0.4, validation=0.3, test=0.3)
 
 
 def make_splits_if_absent(examples_path: Path, splits_path: Path, seed: int) -> None:

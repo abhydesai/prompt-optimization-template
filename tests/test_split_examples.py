@@ -20,7 +20,7 @@ from prompt_optimization.split_examples import (
 )
 from prompt_optimization.task_definition import Example
 
-FRACTIONS = SplitFractions(train=0.4, dev=0.3, test=0.3)
+FRACTIONS = SplitFractions(train=0.4, validation=0.3, test=0.3)
 
 
 def examples_in_groups(first: int, last: int) -> list[Example]:
@@ -49,10 +49,12 @@ def scored_splits(seed: int = 0) -> Splits:
 
 
 def assert_each_group_is_in_one_split(splits: Splits, examples: list[Example]) -> None:
-    ids = splits.train + splits.dev + splits.test
+    ids = splits.train + splits.validation + splits.test
     assert sorted(ids) == sorted(example.id for example in examples)
-    train, dev, test = map(groups_of, (splits.train, splits.dev, splits.test))
-    assert not (train & dev or train & test or dev & test)
+    train, validation, test = map(
+        groups_of, (splits.train, splits.validation, splits.test)
+    )
+    assert not (train & validation or train & test or validation & test)
 
 
 @pytest.mark.parametrize("seed", range(5))
@@ -60,7 +62,7 @@ def test_each_example_is_in_one_split_and_no_group_is_in_two(seed: int) -> None:
     splits = split_earlier(seed)
 
     assert_each_group_is_in_one_split(splits, EARLIER)
-    for ids, share in ((splits.train, 0.4), (splits.dev, 0.3), (splits.test, 0.3)):
+    for ids, share in ((splits.train, 0.4), (splits.validation, 0.3), (splits.test, 0.3)):
         assert abs(len(ids) - share * len(EARLIER)) <= 4  # the largest group
 
 
@@ -81,7 +83,7 @@ def test_a_small_split_gets_a_group_when_there_are_enough(seed: int) -> None:
     splits = split_examples_by_group(examples, SplitFractions(0.7, 0.1, 0.2), seed, "s")
 
     assert_each_group_is_in_one_split(splits, examples)
-    assert splits.train and splits.dev and splits.test
+    assert splits.train and splits.validation and splits.test
 
 
 def test_examples_of_too_few_groups_are_not_split() -> None:
@@ -128,7 +130,7 @@ def test_splits_edited_so_that_an_id_or_a_group_is_in_two_are_refused(
 ) -> None:
     splits = split_earlier()
     of_a_larger_group = next(i for i in splits.train if i.endswith("-1"))
-    repeated = replace(splits, dev=(*splits.dev, of_a_larger_group))
+    repeated = replace(splits, validation=(*splits.validation, of_a_larger_group))
     moved = replace(
         repeated, train=tuple(i for i in splits.train if i != of_a_larger_group)
     )
@@ -197,14 +199,16 @@ def test_extended_splits_keep_earlier_places_and_test_on_new_groups_only(
 
     after = extend_splits(before, WITH_NEW, FRACTIONS, seed, "sha-2")
 
-    for ids, share in ((after.train, 0.4), (after.dev, 0.3), (after.test, 0.3)):
+    for ids, share in ((after.train, 0.4), (after.validation, 0.3), (after.test, 0.3)):
         assert abs(len(ids) - share * len(WITH_NEW)) <= 4  # the largest group
 
     assert_each_group_is_in_one_split(after, WITH_NEW)
     assert set(before.train) <= set(after.train)
-    assert set(before.dev) <= set(after.dev)
-    assert set(before.test) <= set(after.train + after.dev)
-    assert set(before.test) & set(after.train) and set(before.test) & set(after.dev)
+    assert set(before.validation) <= set(after.validation)
+    assert set(before.test) <= set(after.train + after.validation)
+    assert set(before.test) & set(after.train) and set(before.test) & set(
+        after.validation
+    )
     assert not groups_of(after.test) & {example.group for example in EARLIER}
     assert (after.examples_sha256, after.test_scored_by) == ("sha-2", None)
 
@@ -225,7 +229,7 @@ def test_a_new_example_of_an_earlier_group_joins_that_group() -> None:
 def test_the_tested_examples_move_in_proportion_and_a_few_new_groups_are_all_tested(
     tmp_path: Path,
 ) -> None:
-    fractions = SplitFractions(train=0.6, dev=0.2, test=0.2)
+    fractions = SplitFractions(train=0.6, validation=0.2, test=0.2)
     before = split_examples_by_group(EARLIER, fractions, 0, "sha-1")
     path = tmp_path / "splits.json"
     save_splits(before, path)
@@ -247,10 +251,10 @@ def test_the_tested_examples_move_in_proportion_when_one_group_has_grown(
         return [Example(f"{group}-{n}", group, {}, "pass", None) for n in range(count)]
 
     tested = [example for name in "abcd" for example in members(name, 1)]
-    earlier = members("train", 3) + members("dev", 1) + tested
+    earlier = members("train", 3) + members("validation", 1) + tested
     before = Splits(
         train=("train-0", "train-1", "train-2"),
-        dev=("dev-0",),
+        validation=("validation-0",),
         test=tuple(example.id for example in tested),
         examples_sha256="sha-1",
         seed=0,
@@ -261,11 +265,11 @@ def test_the_tested_examples_move_in_proportion_when_one_group_has_grown(
     after = extend_splits(before, grown, SplitFractions(0.6, 0.2, 0.2), seed, "sha-2")
 
     assert len(set(before.test) & set(after.train)) == 3
-    assert len(set(before.test) & set(after.dev)) == 1
+    assert len(set(before.test) & set(after.validation)) == 1
 
 
 def test_one_new_group_goes_to_test_even_where_train_wants_more() -> None:
-    fractions = SplitFractions(train=0.98, dev=0.01, test=0.01)
+    fractions = SplitFractions(train=0.98, validation=0.01, test=0.01)
     one_new = [Example("new", "new", {}, "pass", None)]
 
     after = extend_splits(scored_splits(), EARLIER + one_new, fractions, 0, "sha-2")
@@ -275,7 +279,7 @@ def test_one_new_group_goes_to_test_even_where_train_wants_more() -> None:
 
 def test_earlier_examples_regrouped_across_splits_are_not_extended() -> None:
     before = scored_splits()
-    across = {before.train[0], before.dev[0]}
+    across = {before.train[0], before.validation[0]}
     regrouped = [
         replace(example, group="shared") if example.id in across else example
         for example in WITH_NEW

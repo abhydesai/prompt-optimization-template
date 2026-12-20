@@ -11,13 +11,17 @@ from prompt_optimization.task_definition import MetricDefinition, TaskDefinition
 _NONE = "none"
 _REASONS: dict[ReasonCode, str] = {
     "hand_written": "the prompt the run started from",
-    "accepted": "accepted: the largest gain on dev of those that may win",
-    "gain_below_minimum": "the gain on dev is below the smallest gain, or not above zero",
-    "below_winner": "another rewrite has a larger gain on dev, or the same and came first",
+    "accepted": "accepted: the largest gain on validation of those that may win",
+    "gain_below_minimum": (
+        "the gain on validation is below the smallest gain, or not above zero"
+    ),
+    "below_winner": (
+        "another rewrite has a larger gain on validation, or the same and came first"
+    ),
     "too_long": "longer than the longest prompt the run accepts",
-    "no_baseline": "the hand-written prompt has no dev metric to compare with",
-    "search_dropped": "dropped by the search before it was measured on dev",
-    "not_measured": "its dev measurement has no number",
+    "no_baseline": "the hand-written prompt has no validation metric to compare with",
+    "search_dropped": "dropped by the search before it was measured on validation",
+    "not_measured": "its validation measurement has no number",
 }
 
 
@@ -44,11 +48,12 @@ def _verdict_and_test(record: RunRecord, metric: MetricDefinition) -> list[str]:
         f"**{test.verdict.replace('_', ' ').capitalize()}**: {test.reason}.",
     ]
     if test.verdict == "no_rewrite_accepted":
-        if record.candidates[0].dev_metric is None:
+        if record.candidates[0].validation_metric is None:
             sections.append(
-                "The hand-written prompt has no metric on dev, so there was nothing to "
-                "compare a rewrite with. Too few of its examples count, for reasons held "
-                "in `measurements.jsonl`, or the metric has no number for those that do."
+                "The hand-written prompt has no metric on validation, so there was "
+                "nothing to compare a rewrite with. Too few of its examples count, for "
+                "reasons held in `measurements.jsonl`, or the metric has no number for "
+                "those that do."
             )
         return [
             *sections,
@@ -94,7 +99,8 @@ def _verdict_and_test(record: RunRecord, metric: MetricDefinition) -> list[str]:
             "The difference is the proposed prompt less the hand-written one, over the "
             "examples that count for both, so it can differ from the two numbers above it. "
             "It is in the units in which the run compares prompts, where higher is better. "
-            "The smallest gain is the one a rewrite needed on dev, in the same units."
+            "The smallest gain is the one a rewrite needed on validation, in the same "
+            "units."
         ),
     ]
 
@@ -126,8 +132,8 @@ def _candidates(record: RunRecord, metric: MetricDefinition) -> list[str]:
                 "Order",
                 "Prompt",
                 "Rewritten from",
-                f"{metric.name} on dev",
-                "Completeness on dev",
+                f"{metric.name} on validation",
+                "Completeness on validation",
                 "Gain",
                 "Dollars",
                 "Decision",
@@ -146,8 +152,8 @@ def _candidate_row(candidate: CandidateRecord, metric: MetricDefinition) -> list
         str(candidate.order),
         f"`{candidate.prompt_id}`",
         _NONE if candidate.parent_id is None else f"`{candidate.parent_id}`",
-        _shown(candidate.dev_metric, metric),
-        _share(candidate.dev_completeness),
+        _shown(candidate.validation_metric, metric),
+        _share(candidate.validation_completeness),
         _signed(candidate.decision.gain),
         _dollars(candidate.task_usd + candidate.rewrite_usd),
         _REASONS[candidate.decision.reason],

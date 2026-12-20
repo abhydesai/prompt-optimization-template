@@ -21,10 +21,10 @@ a link to that file. A reader starts here and opens only the area files the task
 `prompt-optimization-template` is a small Python library that tunes one prompt against
 examples that people have labelled. The developer gives the hand-written prompt, a file of
 labelled examples, a parser for the model's output and a score per example. The library
-saves fixed train, dev and test splits, lets a search propose rewrites from the cases the
-prompt gets wrong on the training split, and keeps a rewrite only under a rule set before
-the run. It then scores the winner and the hand-written prompt once on the test split. It
-returns a proposed prompt, a report for a person to review and a record of every
+saves fixed train, validation and test splits, lets a search propose rewrites from the
+cases the prompt gets wrong on the training split, and keeps a rewrite only under a rule
+set before the run. It then scores the winner and the hand-written prompt once on the test
+split. It returns a proposed prompt, a report for a person to review and a record of every
 candidate. The run stays inside a budget set before it starts, and the report may say the
 result is inconclusive.
 
@@ -44,21 +44,21 @@ A run has six steps.
    splits do not match the examples file, if a group of related examples sits in two
    splits, if the test split was already scored, if the test split has fewer groups than
    the settings ask for, if the hand-written prompt is longer than the longest prompt the
-   run accepts, if the run folder holds a file that a run writes, or if the budget
-   cannot cover the held-back test share and one dev measurement of the hand-written
+   run accepts, if the run folder holds a file that a run writes, or if the budget cannot
+   cover the held-back test share and one validation measurement of the hand-written
    prompt. The settings, the rule and the budget are written to `run.json` before any
    model call.
-2. **Baseline.** The hand-written prompt is measured on dev.
+2. **Baseline.** The hand-written prompt is measured on validation.
 3. **Search.** GEPA proposes rewrites. Its rewriting model reads records built from
-   training examples only. GEPA chooses which candidate to rewrite next by dev scores,
-   which it receives as numbers; it never holds a dev or test example.
-4. **Accept.** The template's rule compares every proposal with a dev metric with the
-   hand-written prompt. A proposal longer than the longest prompt set before the run is
-   dropped. The proposal with the highest dev metric wins if it beats the hand-written
-   prompt by at least the smallest gain set before the run and by more than zero. Of two
-   proposals with the same metric the earlier one is kept, and a tie with the hand-written
-   prompt keeps the hand-written prompt. If the hand-written prompt has no dev metric, no
-   proposal is accepted.
+   training examples only. GEPA chooses which candidate to rewrite next by validation
+   scores, which it receives as numbers; it never holds a validation or test example.
+4. **Accept.** The template's rule compares every proposal with a validation metric with
+   the hand-written prompt. A proposal longer than the longest prompt set before the run
+   is dropped. The proposal with the highest validation metric wins if it beats the
+   hand-written prompt by at least the smallest gain set before the run and by more than
+   zero. Of two proposals with the same metric the earlier one is kept, and a tie with the
+   hand-written prompt keeps the hand-written prompt. If the hand-written prompt has no
+   validation metric, no proposal is accepted.
 5. **Test.** If a rewrite was accepted, the splits file marks its test split as scored,
    and the winner and the hand-written prompt are measured once on the test split. The
    verdict comes from a paired bootstrap interval of the difference: improved, worse or
@@ -76,8 +76,8 @@ Responses count by the harness's measurement rules. Only an example whose reply 
 counts toward a metric. An unreadable reply (Malformed), an error (Errored), a time-out
 (Not returned) and an example the budget kept from being sent (Not reached) are left out
 of the number and count against completeness, the share of the examples that count. Below
-the completeness floor set before the run, the measurement has no number: a rewrite is
-not accepted, and the test verdict is inconclusive. The dev and test metrics are the
+the completeness floor set before the run, the measurement has no number: a rewrite is not
+accepted, and the test verdict is inconclusive. The validation and test metrics are the
 numbers the harness reports. The two prompts are compared on test over the examples that
 count for both.
 

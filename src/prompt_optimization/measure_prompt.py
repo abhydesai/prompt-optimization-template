@@ -135,7 +135,10 @@ class PromptMeasurer:
         return self._measurement(prompt_id, distinct_ids)
 
     def measure_split(
-        self, prompt: str, split: Literal["dev", "test"], example_ids: Sequence[str]
+        self,
+        prompt: str,
+        split: Literal["validation", "test"],
+        example_ids: Sequence[str],
     ) -> SplitMeasurement:
         """Measure the whole of a split in one read, or give the one measured before."""
         prompt_id = prompt_id_of(prompt)

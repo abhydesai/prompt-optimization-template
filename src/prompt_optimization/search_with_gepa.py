@@ -25,11 +25,11 @@ def search_with_gepa(inputs: SearchInputs) -> SearchOutcome:
     its iteration, after GEPA asked once more; GEPA's log in `work_dir` holds it.
     """
     inputs.work_dir.mkdir(parents=True, exist_ok=True)
-    adapter = _TrainAndDevAdapter(inputs)
+    adapter = _TrainAndValidationAdapter(inputs)
     gepa.optimize(
         seed_candidate={_INSTRUCTION: inputs.hand_written_prompt},
         trainset=[example.id for example in inputs.train],
-        valset=list(inputs.dev_ids),
+        valset=list(inputs.validation_ids),
         adapter=adapter,
         reflection_lm=adapter.ask_for_a_rewrite,
         reflection_minibatch_size=_EXAMPLES_PER_REWRITE,
@@ -49,11 +49,11 @@ def search_with_gepa(inputs: SearchInputs) -> SearchOutcome:
     )
 
 
-class _TrainAndDevAdapter(GEPAAdapter[str, _TrainingTrace, None]):
+class _TrainAndValidationAdapter(GEPAAdapter[str, _TrainingTrace, None]):
     """Scores prompts for GEPA, and notes each one it proposes with its parent.
 
     GEPA holds example ids only. It gets training results as records for the rewriting
-    model, and dev results as scores.
+    model, and validation results as scores.
     """
 
     def __init__(self, inputs: SearchInputs) -> None:
@@ -66,7 +66,7 @@ class _TrainAndDevAdapter(GEPAAdapter[str, _TrainingTrace, None]):
     def evaluate(
         self, batch: list[str], candidate: dict[str, str], capture_traces: bool = False
     ) -> EvaluationBatch[_TrainingTrace, None]:
-        """Score a prompt on training or dev examples.
+        """Score a prompt on training or validation examples.
 
         Once the budget is spent every score is 0, and so is each of a blank rewrite, which
         is what an empty reply of the rewriting model comes to. Neither sends a request.
@@ -90,7 +90,7 @@ class _TrainAndDevAdapter(GEPAAdapter[str, _TrainingTrace, None]):
                     records = {i: self._record_of(results[i]) for i in results}
                     traces = [(i, records[i]) for i in batch]
             else:
-                scores = list(self._inputs.score_on_dev(prompt, batch))
+                scores = list(self._inputs.score_on_validation(prompt, batch))
         return EvaluationBatch(
             outputs=[None] * len(batch),
             scores=scores,

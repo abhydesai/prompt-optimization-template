@@ -11,37 +11,37 @@ What the library must hold. Each rule has a test with made-up data and scripted 
 3. A run refuses to start when the splits file is missing, lists an id the examples file
    lacks, misses one it has, or carries another file's SHA-256.
 4. `extend_splits` keeps every earlier example in its split, apart from the scored test
-   split's examples, which move to train and dev. Its test split holds only groups that
-   were in no earlier split, and its `test_scored_by` is empty. It refuses splits whose
-   test split was not scored.
+   split's examples, which move to train and validation. Its test split holds only groups
+   that were in no earlier split, and its `test_scored_by` is empty. It refuses splits
+   whose test split was not scored.
 5. A run refuses to start when the test split has fewer groups than `min_test_groups`.
 
 ## What the rewriting model sees
 
-6. In a full run, strings placed only in dev and test examples (input, label, comment)
-   never appear in any request to the rewriting model. Strings placed only in training
-   examples do.
-7. `score_on_dev` returns floats only.
+6. In a full run, strings placed only in validation and test examples (input, label,
+   comment) never appear in any request to the rewriting model. Strings placed only in
+   training examples do.
+7. `score_on_validation` returns floats only.
 
 ## Acceptance
 
-8. The winner is the proposal with the highest dev metric, if its gain over the
+8. The winner is the proposal with the highest validation metric, if its gain over the
    hand-written prompt is at least `min_gain` and greater than zero. Otherwise the
-   hand-written prompt is kept. An equal dev metric keeps the hand-written prompt, also
-   when `min_gain` is zero. Both bounds have a tolerance of 0.000000001 for rounding
+   hand-written prompt is kept. An equal validation metric keeps the hand-written prompt,
+   also when `min_gain` is zero. Both bounds have a tolerance of 0.000000001 for rounding
    errors: a gain no larger than that counts as none, and one that falls short of
    `min_gain` by no more than that is enough.
-9. Of two proposals with the same dev metric, the earlier is the winner.
+9. Of two proposals with the same validation metric, the earlier is the winner.
 10. A proposal longer than `max_prompt_chars` is never accepted, whatever its metric, and
     its reason is `too_long`. A run refuses to start when the hand-written prompt is
     longer.
-11. A proposal with no dev metric is never accepted. Its reason is `search_dropped` if no
-    dev example was measured, and `not_measured` otherwise. When the hand-written prompt
-    has no dev metric, no proposal is accepted, and a proposal that has one is
-    `no_baseline` unless it is `too_long`.
+11. A proposal with no validation metric is never accepted. Its reason is `search_dropped`
+    if no validation example was measured, and `not_measured` otherwise. When the
+    hand-written prompt has no validation metric, no proposal is accepted, and a proposal
+    that has one is `no_baseline` unless it is `too_long`.
 12. `run.json` holds the rule and the budget, and exists before the first model call.
-13. Decisions depend only on the dev metrics, the proposals' order and lengths, and the
-    rule.
+13. Decisions depend only on the validation metrics, the proposals' order and lengths, and
+    the rule.
 
 ## How responses count
 
@@ -99,14 +99,14 @@ What the library must hold. Each rule has a test with made-up data and scripted 
     same seed gives the same interval.
 34. Two prompts with identical test results that have a metric give a difference of zero
     and `inconclusive`.
-35. The proposed prompt is the dev winner whatever the verdict, and the report states
-    the verdict before the prompt.
+35. The proposed prompt is the validation winner whatever the verdict, and the report
+    states the verdict before the prompt.
 
 ## Record
 
 36. Every prompt text that was measured appears once in `record.json`, with its parent
-    (null only for the hand-written prompt), train score, dev metric and completeness,
-    cost, decision and reason.
+    (null only for the hand-written prompt), train score, validation metric and
+    completeness, cost, decision and reason.
 37. The winner is one of the candidates, and `proposed_prompt.txt` holds its text.
 38. A record saved and read back is equal to the original.
 39. The record lists the model names set and every model version the replies returned.

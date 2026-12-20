@@ -10,7 +10,7 @@ from gepa.core.adapter import EvaluationBatch, GEPAAdapter
 from gepa.core.result import GEPAResult
 
 TRAIN_IDS = [f"train-{number}" for number in range(6)]
-DEV_IDS = [f"dev-{number}" for number in range(4)]
+VALIDATION_IDS = [f"validation-{number}" for number in range(4)]
 EVALUATION_CAP = 60
 HAND_WRITTEN = "a"
 
@@ -55,7 +55,7 @@ def optimize(adapter: LengthAdapter, requests: list[str], run_dir: Path) -> GEPA
     return gepa.optimize(
         seed_candidate={"instruction": HAND_WRITTEN},
         trainset=TRAIN_IDS,
-        valset=DEV_IDS,
+        valset=VALIDATION_IDS,
         adapter=adapter,
         reflection_lm=rewrite,
         reflection_minibatch_size=3,
@@ -76,7 +76,7 @@ def test_a_search_stops_at_its_evaluation_cap(
     result = optimize(adapter, [], tmp_path)
 
     # GEPA checks the cap between its iterations, so the last one may pass it.
-    largest_iteration = 2 * 3 + len(DEV_IDS)
+    largest_iteration = 2 * 3 + len(VALIDATION_IDS)
     assert EVALUATION_CAP <= adapter.evaluations < EVALUATION_CAP + largest_iteration
     assert result.candidates[0] == {"instruction": HAND_WRITTEN}
 
@@ -113,4 +113,4 @@ def test_the_rewriting_model_is_given_the_records_of_training_examples_only(
     optimize(LengthAdapter(every_score_is_zero=False), requests, tmp_path)
 
     assert any("train-" in request for request in requests)
-    assert not any("dev-" in request for request in requests)
+    assert not any("validation-" in request for request in requests)

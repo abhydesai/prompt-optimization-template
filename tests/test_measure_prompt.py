@@ -117,7 +117,7 @@ def test_the_metric_is_the_task_s_own_over_the_examples_that_count(
     examples = labelled("pass", "fail", "fail", "fail", "pass")
 
     split = measurer(examples, replies.as_model(), tmp_path).measure_split(
-        PROMPT, "dev", list(examples)
+        PROMPT, "validation", list(examples)
     )
 
     counted = [("pass", "pass"), ("fail", "pass"), ("fail", "fail")]
@@ -171,7 +171,7 @@ def test_below_the_completeness_floor_there_is_no_metric(tmp_path: Path) -> None
     examples = labelled("pass", "fail", "fail")
 
     split = measurer(examples, replies.as_model(), tmp_path, floor=0.7).measure_split(
-        PROMPT, "dev", list(examples)
+        PROMPT, "validation", list(examples)
     )
 
     assert (split.metric, split.outcome) == (None, "Ineligible")
@@ -231,7 +231,7 @@ def test_a_metric_that_gives_nan_where_it_claims_a_number_is_refused(
 
     with pytest.raises(ValueError, match="'broken' gave nan"):
         measurer(labelled("pass"), model, tmp_path, task).measure_split(
-            PROMPT, "dev", ["a"]
+            PROMPT, "validation", ["a"]
         )
 
 
@@ -242,12 +242,12 @@ def test_a_prompt_and_example_pair_is_sent_once(tmp_path: Path) -> None:
 
     first = measure.measure_batch(PROMPT, ["a", "b"])
     second = measure.measure_batch(PROMPT, ["b", "c", "b"])
-    split = measure.measure_split(PROMPT, "dev", ["d"])
+    split = measure.measure_split(PROMPT, "validation", ["d"])
 
     assert replies.sent == ["a", "b", "c", "d"]
     assert second.results[0] == first.results[1]
     assert [result.example_id for result in second.results] == ["b", "c"]
-    assert measure.measure_split(PROMPT, "dev", ["d"]) is split
+    assert measure.measure_split(PROMPT, "validation", ["d"]) is split
     measure.measure_batch(PROMPT + " Be strict.", ["a"])
     assert replies.sent == ["a", "b", "c", "d", "a"]
 
@@ -257,10 +257,10 @@ def test_a_split_measured_in_part_before_is_refused_and_sends_nothing(
 ) -> None:
     replies = Replies(a=["pass"], b=["fail"])
     measure = measurer(labelled("pass", "fail"), replies.as_model(), tmp_path)
-    measure.measure_split(PROMPT, "dev", ["a"])
+    measure.measure_split(PROMPT, "validation", ["a"])
 
     with pytest.raises(ValueError, match="a split is measured whole"):
-        measure.measure_split(PROMPT, "dev", ["a", "b"])
+        measure.measure_split(PROMPT, "validation", ["a", "b"])
     with pytest.raises(ValueError, match="part of the test split was measured before"):
         measure.measure_split(PROMPT, "test", ["a"])
     assert replies.sent == ["a"]
@@ -290,7 +290,7 @@ def test_examples_the_budget_cannot_cover_are_not_reached_and_count_against_the_
     examples = labelled("pass", "fail", "fail")
     measure = measurer(examples, replies.as_model(), tmp_path, budget=ModelBudget(1, 1.0))
 
-    split = measure.measure_split(PROMPT, "dev", list(examples))
+    split = measure.measure_split(PROMPT, "validation", list(examples))
 
     assert replies.sent == ["a"]
     assert [r.state for r in split.measurement.results] == [
@@ -391,7 +391,7 @@ def test_each_result_is_a_line_that_says_why_it_does_not_count(tmp_path: Path) -
     measure = measurer(examples, replies.as_model(), tmp_path)
 
     measure.measure_batch(PROMPT, ["a", "b"])
-    measure.measure_split(PROMPT, "dev", ["c"])
+    measure.measure_split(PROMPT, "validation", ["c"])
 
     text = (tmp_path / "measurements.jsonl").read_text(encoding="utf-8")
     lines = [json.loads(line) for line in text.splitlines()]
@@ -400,5 +400,5 @@ def test_each_result_is_a_line_that_says_why_it_does_not_count(tmp_path: Path) -
     assert [tuple(line[name] for name in shown) for line in lines] == [
         ("a", "train", "Succeeded", None, "pass", 1.0),
         ("b", "train", "Malformed", "not a verdict", "hm", None),
-        ("c", "dev", "Errored", "OSError: down", None, None),
+        ("c", "validation", "Errored", "OSError: down", None, None),
     ]
