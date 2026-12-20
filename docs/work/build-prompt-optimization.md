@@ -84,7 +84,7 @@ checks passing, each pull request reviewed and merged.
 ### Stage 3: The search, the rule and the test
 
 - [x] 3.1 `accept_candidates.py`. Rules 8, 9, 10, 11 and 13.
-- [ ] 3.2 `compare_on_test.py`. Tests: a made-up case with a large real difference gives
+- [x] 3.2 `compare_on_test.py`. Tests: a made-up case with a large real difference gives
       `improved`, one with a small difference and few groups gives `inconclusive`, and
       one where an example counts for only one prompt leaves it out of the difference.
       Rules 31, 32, 33 and 34.
@@ -126,14 +126,13 @@ None.
 
 ## Notes for the next session
 
-Step 0.1 set up the project, the checks, the hooks, CI and the community files. Private
-vulnerability reporting waits for the maintainer, as `docs/PROPOSED.md` says. Step 1.1
+Step 0.1 set up the project, the checks, the hooks, CI and the community files. Step 1.1
 added the pinned packages and the tests of what the library relies on in them.
 Step 1.2 reads the examples and makes, checks, marks and extends the splits. Step 1.3
 added the settings, the meter and the types of a model call in `swap_points.py`.
 Step 2.1 added the built model call and `examples/scripted_models.py`. Step 2.2 added the
 metrics, and step 2.3 the measuring of a prompt through the harness.
-Step 3.1 added the acceptance rule.
+Step 3.1 added the acceptance rule, and step 3.2 the comparison on test.
 
 - For step 3.3: `SearchInputs` needs `Measurement` from `measure_prompt.py`, which
   imports `ModelCall` from `swap_points.py`. Avoid the import cycle.
