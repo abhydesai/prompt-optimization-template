@@ -1,0 +1,44 @@
+[project]
+name = "prompt-optimization-template"
+version = "0.0.0"
+description = "A template for tuning one prompt against labelled examples."
+requires-python = ">=3.12"
+readme = "README.md"
+license = "MIT"
+dependencies = []
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/prompt_optimization"]
+
+[dependency-groups]
+dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "ty"]
+
+[tool.ruff]
+line-length = 90
+
+[tool.ruff.lint]
+extend-select = ["C901", "TID251"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15
+
+# Each package stays behind one place in `src/`. A module named here marks its import
+# with `# noqa: TID251`, so that it may import its own package and not the others.
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"gepa".msg = "Import gepa only in search_with_gepa.py."
+"openai".msg = "Import openai only in call_model_with_openai.py."
+"eval_harness".msg = "Import eval_harness only in measure_prompt.py, meter_spend.py and run_record.py."
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["TID251"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Tests are functions. With no class pattern, pytest passes over a type of the library
+# whose name starts with "Test", such as `TestComparison`.
+python_classes = []
+addopts = "--disable-socket --cov=prompt_optimization --cov-report=term-missing --cov-fail-under=80"

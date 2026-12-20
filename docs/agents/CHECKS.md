@@ -53,9 +53,15 @@ description = "A path inside a person's home folder"
 regex = '''(?:^|[^A-Za-z0-9._-])(?:/Users/|/home/|[A-Za-z]:[\\/]+(?i:users)[\\/]+)([A-Za-z0-9._-]+)'''
 secretGroup = 1
 
-# Folders that tools write on each machine and git ignores hold such paths.
+# Folders that tools write on each machine and git ignores hold such paths. So do the
+# local harness's folders, the agent's local settings and the review's findings.
 [[rules.allowlists]]
-paths = ['''(?:^|/)(?:\.venv|\.ruff_cache|\.pytest_cache|__pycache__)/''']
+paths = [
+  '''(?:^|/)(?:\.venv|\.ruff_cache|\.pytest_cache|__pycache__)/''',
+  '''^(?:planning|panels|briefs|\.scratch)/''',
+  '''^\.claude/settings\.local\.json$''',
+  '''^ai-code-review-findings\.(?:json$|answers/)''',
+]
 ```
 
 ## Hooks

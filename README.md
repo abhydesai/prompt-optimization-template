@@ -33,8 +33,7 @@ no key.
 
 As a template, it builds the least that makes the loop trustworthy, puts each part that
 differs between uses behind a swap point, and lists what it leaves out and where each
-would attach. It is not built yet. `docs/SPEC.md` says how it works, and
-`docs/work/build-prompt-optimization.md` is the plan it is built from.
+would attach. `docs/SPEC.md` says how it works.
 
 ![One run: the steps, the harness, GEPA and the two models](docs/images/architecture.svg)
 
@@ -54,6 +53,22 @@ The measurement through the harness, the acceptance rule, the budget and the fin
 are fixed. What the template leaves out, such as tuning several prompts together and
 calls in parallel, is listed with where each would attach in the
 ["Not built" table of `docs/SPEC.md`](docs/SPEC.md#not-built-and-where-each-attaches).
+
+## Run the checks
+
+The checks need [uv](https://docs.astral.sh/uv/), Node and
+[gitleaks](https://github.com/gitleaks/gitleaks). The hooks for a coding agent in
+`.claude/settings.json` also need [jq](https://jqlang.org/).
+
+```
+uv sync
+uv run lefthook install
+npm run check
+```
+
+`npm run check` runs the linter, the type checker, the secrets scan and the tests. The
+tests open no network connection and need no key. `lefthook install` sets up the hook
+that formats and checks each commit.
 
 ## Documents
 

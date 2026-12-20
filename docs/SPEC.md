@@ -95,6 +95,9 @@ Every score and metric is higher-is-better. A lower-is-better measure is negated
 
 ## What is built
 
+The parts are built in the steps of `docs/work/build-prompt-optimization.md`, where a tick
+marks a finished step.
+
 | Part | Module |
 |---|---|
 | What the developer supplies: an example, the task, the metric | `task_definition.py` |
@@ -126,7 +129,7 @@ Every score and metric is higher-is-better. A lower-is-better measure is negated
 | A dashboard of runs | `record.json` and `measurements.jsonl`, read by any tool |
 | DSPy, MLflow and vendor optimizers | A new implementation of `Search` |
 | litellm or a provider's own SDK | A new implementation of `ModelCall` |
-| Calls in parallel | The harness's `collect_responses`; `Meter` would then need a lock |
+| Calls in parallel | The harness's `collect_responses` |
 | Continuing a stopped run | `PromptMeasurer`, which could load `measurements.jsonl` |
 | Several runs per example, for a model that varies | The eval built in `measure_prompt.py` and the measurement's key |
 | A second metric that must not get worse | `TaskDefinition` and `accept_candidates.py` |
@@ -139,7 +142,7 @@ Every score and metric is higher-is-better. A lower-is-better measure is negated
 
 | What breaks | What grows | The fix | Where it attaches |
 |---|---|---|---|
-| A run takes as long as all its calls added together | Examples, candidates, the time of each call | Calls in parallel | The harness's `collect_responses`, and a lock in `Meter` |
+| A run takes as long as all its calls added together | Examples, candidates, the time of each call | Calls in parallel | The harness's `collect_responses` |
 | A stopped run is lost | The time and cost of a run | Continuing from `measurements.jsonl` | `PromptMeasurer` |
 | New test examples are needed for each tested run | Runs on one dataset | Labelling more examples, added with `extend_splits` | The developer's data |
 | The record outgrows one JSON file | Candidates and examples | Writing candidates line by line, as measurements are | `run_record.py` |

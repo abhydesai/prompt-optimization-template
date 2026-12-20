@@ -3,19 +3,13 @@
 Started from [agent-repo-template](https://github.com/abhydesai/agent-repo-template),
 version 2026-12-13.
 
-## Starting a new project
-
-If `docs/agents/START.md` exists, the project has not been started yet. Follow that file
-before any other work. Its last step deletes it and this section.
-
 ## Wider context
 
-What lies outside this repo that a change here must respect: the organization the
-project belongs to, its rules and earlier decisions, related projects. Each is listed
-below as a path or a URL with a line on what it holds. Read what the change needs from
-them, and if the change would go against one, stop and ask.
+What lies outside this repo that a change here must respect. Read what the change needs
+from it, and if the change would go against it, stop and ask.
 
-- Filled in when the project starts.
+- https://github.com/abhydesai/eval-harness-template: the evaluation harness every prompt
+  is measured through. Its `docs/SPEC.md` holds the rules by which responses count.
 
 ## Before a change
 
@@ -45,10 +39,23 @@ them, and if the change would go against one, stop and ask.
   doesn't suit this project, ask first.
 - Review the change as described in `docs/agents/REVIEW.md` and fix the findings.
 - Follow `docs/agents/IMPROVE.md`.
+- Update `CHANGELOG.md` when the change is one a user of the project would notice.
 - Close the work's file in `docs/work/`: move what lasts into `docs/SPEC.md` and
   `docs/DECISIONS.md`, then delete it.
+- A change reaches `main` through a pull request. Work that is built in steps has one
+  pull request per step, of at most about 700 changed lines.
 
 ## Commits and pushes
 
 - Leave commits and pushes to the user, unless the user explicitly asks for one in a
   specific case.
+
+## Releases
+
+- A version is named by its date, as in `2026-12-20`. A second version on the same day
+  adds a number, as in `2026-12-20.1`.
+- A version is cut in its own pull request: the version becomes a heading in
+  `CHANGELOG.md` above the entries it holds, and `pyproject.toml` and `uv.lock` take
+  the version in the form a Python package can hold, `2026.12.20` for `2026-12-20`.
+- The tag has the version's name, is annotated, and goes on the merge commit of that
+  pull request.
