@@ -13,7 +13,11 @@ from prompt_optimization.aggregate_metrics import (
     kappa_has_number,
     mean_score_with,
 )
-from prompt_optimization.compare_on_test import TestComparison, compare_on_test
+from prompt_optimization.compare_on_test import (
+    TestComparison,
+    _ends_of,
+    compare_on_test,
+)
 from prompt_optimization.measure_prompt import PromptMeasurer, SplitMeasurement
 from prompt_optimization.meter_spend import Meter
 from prompt_optimization.run_settings import ModelBudget
@@ -240,6 +244,18 @@ def test_a_metric_that_gives_nan_for_many_resamples_gives_no_interval(
 
     assert (comparison.verdict, comparison.interval_low) == ("inconclusive", None)
     assert "too many of the resamples" in comparison.reason
+
+
+def test_resamples_with_no_number_count_as_the_worst_case_for_each_end() -> None:
+    # Left out, the 200 with no number would put the lower end on a positive difference.
+    differences = [None] * 200 + [0.0] * 100 + [0.5] * 9_700
+
+    assert _ends_of(differences) == (0.0, 0.5)
+
+
+def test_resamples_with_no_number_that_fill_a_tail_give_no_interval() -> None:
+    assert _ends_of([None] * 249 + [0.5] * 9_751) == (0.5, 0.5)
+    assert _ends_of([None] * 250 + [0.5] * 9_750) is None
 
 
 @pytest.mark.parametrize(
