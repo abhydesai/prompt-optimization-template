@@ -21,6 +21,7 @@ from prompt_optimization.measure_prompt import (
     scores_for_search,
 )
 from prompt_optimization.meter_spend import Meter
+from prompt_optimization.run_record import save_test_read
 from prompt_optimization.run_settings import ModelBudget
 from prompt_optimization.swap_points import ModelCall, ModelReply, ModelRequest
 from prompt_optimization.task_definition import (
@@ -189,7 +190,9 @@ def test_a_metric_with_no_number_for_the_pairs_gives_none_and_a_read_that_saves(
 
     assert (split.metric, split.outcome) == (None, "Not qualified")
     assert split.completeness == 1.0
-    assert json.loads(read_report_to_json(split.read))
+    saved_read = tmp_path / "reads" / "winner_test.json"
+    save_test_read(split.read, saved_read)
+    assert saved_read.read_text(encoding="utf-8") == read_report_to_json(split.read)
 
 
 def test_an_output_of_an_enum_is_kept_as_text_and_one_json_cannot_hold_is_refused(
