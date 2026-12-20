@@ -126,7 +126,7 @@ class PromptMeasurer:
         self._completeness_floor = completeness_floor
         self._measurements_path = measurements_path
         self._results: dict[tuple[str, str], ExampleResult] = {}  # by prompt, example
-        self._splits: dict[tuple[str, tuple[str, ...]], SplitMeasurement] = {}
+        self._splits: dict[tuple[str, str, tuple[str, ...]], SplitMeasurement] = {}
 
     def measure_batch(self, prompt: str, example_ids: Sequence[str]) -> Measurement:
         """Measure a training batch, sending only the pairs not measured before.
@@ -145,7 +145,7 @@ class PromptMeasurer:
     ) -> SplitMeasurement:
         """Measure the whole of a split in one read, or give the one measured before."""
         prompt_id = prompt_id_of(prompt)
-        key = (prompt_id, tuple(example_ids))
+        key = (prompt_id, split, tuple(example_ids))
         if key in self._splits:
             return self._splits[key]
         if any((prompt_id, example_id) in self._results for example_id in example_ids):
@@ -242,9 +242,9 @@ class PromptMeasurer:
         score: float | None = None
         problem = response.kind
         if response.state in (ResponseState.SUCCEEDED, ResponseState.MALFORMED):
-            raw_output = calls.last_text[example.id]
+            raw_output = calls.last_text_of(example.id)
         if response.state is ResponseState.ERRORED:
-            problem = calls.last_error.get(example.id)
+            problem = calls.last_error_of(example.id)
         if response.state is ResponseState.SUCCEEDED:
             output = cast(JsonValue, response.value)  # what the task's parser gave
             score = float(self._task.score_example(output, example.label))
@@ -291,8 +291,9 @@ class _MeteredCalls:
         self._current: str | None = None
         self._reply_was_read = False
         self._bills: dict[str, list[float]] = {example_id: [] for example_id in requests}
-        self.last_text: dict[str, str] = {}
-        self.last_error: dict[str, str] = {}
+        # By example and attempt. An attempt that brought nothing has none.
+        self._texts: dict[tuple[str, int], str] = {}
+        self._errors: dict[tuple[str, int], str] = {}
 
     def next_worst_case_usd(self) -> float:
         """Give the worst case of the attempt the harness is asking about.
@@ -332,13 +333,19 @@ class _MeteredCalls:
             reply = self._model_call(self._requests[case.id])
             self._meter.settle(worst_case, reply.usd)
         except Exception as error:
-            if attempt == len(bills) - 1:
-                self.last_error[case.id] = f"{type(error).__name__}: {error}"
+            self._errors[case.id, attempt] = f"{type(error).__name__}: {error}"
             raise
         bills[attempt] = reply.usd
-        if attempt == len(bills) - 1:
-            self.last_text[case.id] = reply.text
+        self._texts[case.id, attempt] = reply.text
         return reply
+
+    def last_text_of(self, example_id: str) -> str | None:
+        """Give the text of an example's last attempt, if it brought one."""
+        return self._texts.get((example_id, len(self._bills[example_id]) - 1))
+
+    def last_error_of(self, example_id: str) -> str | None:
+        """Give the error of an example's last attempt, if it raised one."""
+        return self._errors.get((example_id, len(self._bills[example_id]) - 1))
 
     def usd_of(self, example_id: str) -> float:
         """Add up an example's attempts, one with no bill at its worst case."""

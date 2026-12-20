@@ -321,6 +321,10 @@ and is none when the outcome is not Evaluable.
   refuses ids of which some were measured before for that prompt in another call.
 - `scores_for_search` gives each example its score, and 0 to one that did not count.
 
+An example's cost adds up its attempts. One that brought no bill when its result is made
+stands at its worst case, also when a late reply then settles it on the meter, so the
+examples' costs can add up to more than the meter's spend.
+
 One line per result is appended to `measurements.jsonl` at the end of each read.
 
 ```python
@@ -392,15 +396,16 @@ floats only. A proposal the search wants the rule to consider is scored on all o
 ## Acceptance, test, record, entry point
 
 ```python
-ReasonCode = Literal["hand_written", "accepted", "gain_below_minimum", "below_winner",
-                     "too_long", "search_dropped", "not_measured", "no_baseline"]
+WhyNoMetric = Literal["search_dropped", "not_measured"]
+ReasonCode = WhyNoMetric | Literal["hand_written", "accepted", "gain_below_minimum",
+                                   "below_winner", "too_long", "no_baseline"]
 
 @dataclass(frozen=True)
 class DevScore:
     prompt_id: str
     prompt_chars: int
     metric: float | None
-    why_no_metric: Literal["search_dropped", "not_measured"] | None
+    why_no_metric: WhyNoMetric | None
 
 @dataclass(frozen=True)
 class Decision:
@@ -428,6 +433,10 @@ def winner_of(decisions: Sequence[Decision]) -> str
 | `accepted` | The winner |
 
 The hand-written prompt's decision is `hand_written`, kept when no proposal is accepted.
+A rounding error does not decide: a gain of 0.1 from 0.6 to 0.7 is enough for a `min_gain`
+of 0.1, though in floats it falls just below. Gains are compared with a tolerance of
+0.000000001, which suits metrics below about a million. Proposals are ranked by the metric
+itself.
 
 ```python
 Verdict = Literal["improved", "worse", "inconclusive", "no_rewrite_accepted"]

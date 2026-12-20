@@ -24,5 +24,7 @@ the same day adds a number, as in `2026-12-20.1`.
   the mean of a task's own score.
 - The measuring of a prompt on a set of examples through the evaluation harness, with
   each prompt and example pair sent once per run.
+- The acceptance rule: a rewrite is kept only for a gain on dev set before the run, and
+  every other proposal gets its reason.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull
   request template.

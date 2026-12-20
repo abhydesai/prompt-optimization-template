@@ -258,6 +258,8 @@ def test_a_split_measured_in_part_before_is_refused_and_sends_nothing(
 
     with pytest.raises(ValueError, match="a split is measured whole"):
         measure.measure_split(PROMPT, "dev", ["a", "b"])
+    with pytest.raises(ValueError, match="part of the test split was measured before"):
+        measure.measure_split(PROMPT, "test", ["a"])
     assert replies.sent == ["a"]
 
 
@@ -376,7 +378,7 @@ def test_a_late_reply_settles_its_own_attempt_and_leaves_the_retry_s_text() -> N
     model.let_go.set()
     timed_out.join()
 
-    assert calls.last_text == {"a": "pass"}
+    assert calls.last_text_of("a") == "pass"
     assert calls.usd_of("a") == meter.spent().usd == 0.3
 
 
