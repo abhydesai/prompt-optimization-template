@@ -21,7 +21,15 @@ build-backend = "hatchling.build"
 packages = ["src/prompt_optimization"]
 
 [dependency-groups]
-dev = ["lefthook", "pytest", "pytest-cov", "pytest-socket", "ruff", "ty"]
+dev = [
+    "httpx2>=2.18.1",
+    "lefthook",
+    "pytest",
+    "pytest-cov",
+    "pytest-socket",
+    "ruff",
+    "ty",
+]
 
 [tool.ruff]
 line-length = 90
@@ -44,6 +52,7 @@ max-complexity = 15
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # for the tests of `examples/`
 # Tests are functions. With no class pattern, pytest passes over a type of the library
 # whose name starts with "Test", such as `TestComparison`.
 python_classes = []

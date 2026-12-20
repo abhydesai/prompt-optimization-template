@@ -18,5 +18,7 @@ the same day adds a number, as in `2026-12-20.1`.
 - The settings of a run, with the acceptance rule and a budget of calls and dollars for
   each model, and their check before any model call. A meter refuses a call whose worst
   case does not fit, and holds back what the final test can cost.
+- The built model call, through the OpenAI SDK to any endpoint in the OpenAI format, with
+  its bill and worst case from the prices in the settings.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull
   request template.

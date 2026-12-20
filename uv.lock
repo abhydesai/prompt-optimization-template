@@ -487,6 +487,7 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
+    { name = "httpx2" },
     { name = "lefthook" },
     { name = "pytest" },
     { name = "pytest-cov" },
@@ -506,6 +507,7 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "httpx2", specifier = ">=2.18.1" },
     { name = "lefthook" },
     { name = "pytest" },
     { name = "pytest-cov" },
