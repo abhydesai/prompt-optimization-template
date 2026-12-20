@@ -52,9 +52,9 @@ holds 60 made-up examples with labels, and a hand-written prompt to improve:
 uv run python -m examples.pass_fail_judge.run_example
 ```
 
-Scripted models answer, so this needs no network once the packages are installed, and no
-key. The command prints the verdict and the path of the report. From the top of the
-report:
+Scripted models answer while `OPENAI_BASE_URL` is not set in your shell, so this needs no
+network once the packages are installed, and no key. The command prints the verdict and
+the path of the report. From the top of the report:
 
 ```text
 **Improved**: the whole interval of the difference is above zero.
@@ -111,8 +111,10 @@ new folder in `examples/`, here `my_prompt`. Then, in the copy:
 6. Read `report.md` in the run's folder, and decide. `proposed_prompt.txt` beside it holds
    the prompt.
 
-For another run after a tested one, label new examples and add them to `examples.jsonl`.
-Make the next splits from the old ones with `read_splits` and `extend_splits` in
+For another run after a tested one, label new examples and add them to `examples.jsonl`,
+in new groups: the next test split takes new groups only, and needs at least the
+`min_test_groups` of `run_example.py`. Leave the groups of the earlier examples as they
+are. Make the next splits from the old ones with `read_splits` and `extend_splits` in
 `split_examples.py`, move the old `splits.json` away, and save the new splits in its place
 with `save_splits`.
 
