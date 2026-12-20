@@ -22,5 +22,7 @@ the same day adds a number, as in `2026-12-20.1`.
   its bill and worst case from the prices in the settings.
 - Three metrics over labels and outputs: Cohen's kappa, negative mean squared error and
   the mean of a task's own score.
+- The measuring of a prompt on a set of examples through the evaluation harness, with
+  each prompt and example pair sent once per run.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull
   request template.

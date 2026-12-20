@@ -76,7 +76,7 @@ checks passing, each pull request reviewed and merged.
 - [x] 2.2 `aggregate_metrics.py`. Tests: kappa against hand-worked cases, including
       pairs with one label only; negative mean squared error; mean score. Rules 20
       and 42.
-- [ ] 2.3 `measure_prompt.py`: the eval built per read with `as_harness_calculation`
+- [x] 2.3 `measure_prompt.py`: the eval built per read with `as_harness_calculation`
       and the completeness floor, the reader, the states mapped to results, the cache
       per prompt and example, `measurements.jsonl`, `measure_batch`, `measure_split`
       and `scores_for_search`. Rules 14, 15, 16, 17 and 41.
@@ -132,11 +132,12 @@ added the pinned packages and the tests of what the library relies on in them.
 Step 1.2 reads the examples and makes, checks, marks and extends the splits. Step 1.3
 added the settings, the meter and the types of a model call in `swap_points.py`.
 Step 2.1 added the built model call and `examples/scripted_models.py`. Step 2.2 added the
-metrics.
+metrics, and step 2.3 the measuring of a prompt through the harness.
 
-- For step 2.3: the stop check asks for the next call's worst case. The harness asks it
-  before a case and before a retry, without saying which. Give it the larger of the two,
-  and the next case's alone once a case has used its `1 + retries` attempts; otherwise
-  a test that is fully held back could stop early.
 - For step 3.3: `SearchInputs` needs `Measurement` from `measure_prompt.py`, which
   imports `ModelCall` from `swap_points.py`. Avoid the import cycle.
+- For step 3.3: the stop check lets a smaller call through after a larger one was refused.
+  Rule 25 asks that the search makes no further model call after a refusal, so that has to
+  be held there or in the meter.
+- For step 4.2: `score_on_dev` always measures the whole dev split, and then gives the
+  scores of the ids it was asked for.
