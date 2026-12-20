@@ -212,7 +212,7 @@ class PromptMeasurer:
             if isinstance(output, Unreadable):
                 return WrongShape(output.reason)
             calls.note_that_the_reply_was_read()
-            return Here(output)
+            return Here(_as_plain_json(output))
 
         metric = self._task.metric
         return Eval(
@@ -343,6 +343,15 @@ class _MeteredCalls:
     def usd_of(self, example_id: str) -> float:
         """Add up an example's attempts, one with no bill at its worst case."""
         return float(sum(map(exact_usd, self._bills[example_id]), Fraction(0)))
+
+
+def _as_plain_json(output: JsonValue) -> JsonValue:
+    """Give the output as it reads back from JSON, which is all a saved read can hold.
+
+    A member of a text enum becomes plain text, and a tuple a list. An output that JSON
+    cannot hold raises here, at the first reply, and not when the paid test is saved.
+    """
+    return json.loads(json.dumps(output, allow_nan=False))
 
 
 def _pairs_of(complete: Sequence[Observation]) -> Pairs:

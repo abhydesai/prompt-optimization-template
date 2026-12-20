@@ -3,6 +3,8 @@
 import json
 import math
 from collections.abc import Callable, Sequence
+from dataclasses import replace
+from enum import StrEnum
 from pathlib import Path
 from threading import Event, Thread
 
@@ -188,6 +190,31 @@ def test_a_metric_with_no_number_for_the_pairs_gives_none_and_a_read_that_saves(
     assert (split.metric, split.outcome) == (None, "Not qualified")
     assert split.completeness == 1.0
     assert json.loads(read_report_to_json(split.read))
+
+
+def test_an_output_of_an_enum_is_kept_as_text_and_one_json_cannot_hold_is_refused(
+    tmp_path: Path,
+) -> None:
+    class Verdict(StrEnum):
+        PASS = "pass"
+        FAIL = "fail"
+
+    examples = labelled("pass", "fail")
+    model = Replies(a=["pass"], b=["fail"]).as_model()
+
+    split = measurer(
+        examples, model, tmp_path, replace(task_with(), parse_output=Verdict)
+    ).measure_split(PROMPT, "test", list(examples))
+
+    assert split.metric == 1.0
+    assert json.loads(read_report_to_json(split.read))
+    with pytest.raises(ValueError, match="not JSON compliant"):
+        measurer(
+            examples,
+            model,
+            tmp_path,
+            replace(task_with(), parse_output=lambda _: math.nan),
+        ).measure_batch(PROMPT, ["a"])
 
 
 def test_a_metric_that_gives_nan_where_it_claims_a_number_is_refused(

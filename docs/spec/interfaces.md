@@ -298,7 +298,8 @@ Both methods measure through one harness read:
   the metric's bar, so a metric without a number is Not qualified. The harness holds
   criteria on a bar only; this one's target is met by every number.
 - The response's reader calls `task.parse_output` on the reply's text: `Here` with the
-  parsed value, or `WrongShape` with the reason, which the harness makes Malformed.
+  parsed value as plain JSON, or `WrongShape` with the reason, which the harness makes
+  Malformed.
 - The system under test renders the example's input, reserves the worst case on the
   meter, calls the model and settles. It keeps each reply's text and bill by case id,
   since the harness keeps a value only for a Succeeded response.
