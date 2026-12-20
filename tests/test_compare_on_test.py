@@ -247,7 +247,7 @@ def test_a_metric_that_gives_nan_for_many_resamples_gives_no_interval(
 
 
 def test_resamples_with_no_number_count_as_the_worst_case_for_each_end() -> None:
-    # Left out, the 200 with no number would put the end near zero on a nonzero difference.
+    # Left out, the 200 with no number would move the end near zero off zero.
     differences = [None] * 200 + [0.0] * 100 + [0.5] * 9_700
 
     assert _ends_of(differences) == (0.0, 0.5)
