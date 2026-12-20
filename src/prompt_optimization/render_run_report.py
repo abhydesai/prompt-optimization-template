@@ -11,9 +11,9 @@ from prompt_optimization.task_definition import MetricDefinition, TaskDefinition
 _NONE = "none"
 _REASONS: dict[ReasonCode, str] = {
     "hand_written": "the prompt the run started from",
-    "accepted": "accepted: the highest dev metric of those with enough gain",
+    "accepted": "accepted: the largest gain on dev",
     "gain_below_minimum": "the gain on dev is below the smallest gain, or not above zero",
-    "below_winner": "another rewrite has a higher dev metric, or the same and came first",
+    "below_winner": "another rewrite has a larger gain on dev, or the same and came first",
     "too_long": "longer than the longest prompt the run accepts",
     "no_baseline": "the hand-written prompt has no dev metric to compare with",
     "search_dropped": "dropped by the search before it was measured on dev",
@@ -197,16 +197,22 @@ def _shown(value: float | None, metric: MetricDefinition) -> str:
 
 
 def _signed(value: float | None) -> str:
-    return _NONE if value is None else f"{_without_rounding_error(value):+.4g}"
+    return _NONE if value is None else _digits(value, sign="+")
 
 
 def _number(value: float) -> str:
-    return f"{_without_rounding_error(value):.4g}"
+    return _digits(value, sign="")
 
 
-def _without_rounding_error(value: float) -> float:
-    """Give zero for a number that the run reads as zero, and any other as it is."""
-    return 0.0 if abs(value) <= ROUNDING else value
+def _digits(value: float, sign: str) -> str:
+    """Write a number, as zero if the run reads it as zero.
+
+    Four digits suit a metric near 1. A large one keeps a decimal, so that two that differ
+    by a few units do not look the same.
+    """
+    if abs(value) <= ROUNDING:
+        value = 0.0
+    return f"{value:{sign}.4g}" if abs(value) < 1000 else f"{value:{sign}.1f}"
 
 
 def _share(value: float | None) -> str:

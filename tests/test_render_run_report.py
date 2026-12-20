@@ -165,3 +165,35 @@ def test_a_difference_the_run_reads_as_zero_is_shown_as_zero(difference: float) 
     report = render_run_report(run_with(test=test), HAND_WRITTEN, SCORES)
 
     assert "| +0 | -0.5 to +0.5 |" in report
+
+
+def test_the_reasons_agree_with_a_metric_that_is_shown_as_lower_is_better() -> None:
+    loser = replace(
+        candidate("ccc", "Score it.", Decision("ccc", False, "below_winner", "aaa", 0.4)),
+        dev_metric=-1.35,
+    )
+    record = run_with()
+    record = replace(record, candidates=(*record.candidates, loser))
+
+    report = render_run_report(record, HAND_WRITTEN, SCORES)
+
+    assert "| +0.75 | 0.0300 | accepted: the largest gain on dev |" in report
+    assert "| 1.35 | 100.0% | +0.4 | 0.0300 | another rewrite has a larger gain" in report
+
+
+def test_large_metrics_that_differ_by_a_few_units_do_not_look_the_same() -> None:
+    test = replace(
+        TESTED, hand_written_metric=-15234.4, winner_metric=-15226.1, difference=8.3
+    )
+
+    report = render_run_report(run_with(test=test), HAND_WRITTEN, SCORES)
+
+    assert "| mean squared error | 15234.4 | 15226.1 |" in report
+
+
+def test_a_bar_in_the_metric_s_name_does_not_add_a_column() -> None:
+    task = replace(SCORES, metric=replace(SCORES.metric, name="a|b"))
+
+    report = render_run_report(run_with(), HAND_WRITTEN, task)
+
+    assert r"| a\|b | 1.5 | 0.25 |" in report
