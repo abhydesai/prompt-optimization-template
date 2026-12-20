@@ -8,7 +8,10 @@ the same day adds a number, as in `2026-12-20.1`.
 
 ## Unreleased
 
-Nothing yet.
+- The test's interval counts a resample with no metric, such as kappa's when it drew
+  one label only, as the worst case for each end, in place of leaving it out. A verdict
+  of `improved` or `worse` can now become `inconclusive`. With 2.5% or more of the
+  resamples like this there is no interval, where before it took more than 2.5%.
 
 ## 2026-12-20
 

@@ -491,10 +491,10 @@ together. The level and the count are constants.
 The verdict reads an end of the interval within 0.000000001 of zero as zero, the
 tolerance that gains have on dev.
 
-A resample can lack a number: kappa has none when the resample drew one label only. With
-more than 2.5% of the resamples like this there is no interval, and the verdict is
-`inconclusive` with that reason, since they could hide either end of it. Fewer are left
-out.
+A resample can lack a number: kappa has none when the resample drew one label only. Such
+a resample counts as below every difference for the lower end and above every one for
+the upper end, since it could hide either end. With at least 2.5% of the resamples like
+this there is no interval, and the verdict is `inconclusive` with that reason.
 
 ```python
 @dataclass(frozen=True)

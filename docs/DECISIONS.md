@@ -215,3 +215,17 @@ built.
   one import only.
 - Rejected or not built: ruff's `per-file-ignores` for the modules in `src/`. It is used
   for `tests/`, where the pinned packages are tested directly.
+
+
+### 2026-12-20: a resample with no metric counts as the worst case for each end
+
+- Why: leaving such resamples out takes the interval's ends from the others, which moves
+  both ends towards the middle. With 200 resamples of 10,000 that have no number, 100
+  with a difference of zero and 9,700 with a positive one, the lower end was positive
+  and the verdict `improved`, though the 200 could hold differences of zero or below.
+  Counted as below every difference for the lower end and above every one for the upper
+  end, they put the lower end at zero, and the verdict is `inconclusive`. Once they fill
+  a tail, 2.5% of the resamples, that end is not known and there is no interval.
+- Rejected or not built: leaving them out below a threshold, as built in version
+  2026-12-20.
+

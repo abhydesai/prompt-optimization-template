@@ -169,24 +169,31 @@ def _difference(
 def _interval(
     groups: Sequence[Sequence[_CountedForBoth]], metric: MetricDefinition, seed: int
 ) -> tuple[float, float] | None:
-    """Give the 95% interval of the difference, or none if it cannot be told.
-
-    A resample can lack a number, such as kappa's when it drew one label only. What it
-    would have given is not known. Once these are more than a tail holds, they could move
-    either end anywhere, so there is no interval. Fewer are left out.
-    """
+    """Give the 95% interval of the difference over resampled groups, or none."""
     generator = numpy.random.default_rng(seed)
-    differences: list[float] = []
+    differences: list[float | None] = []
     for _ in range(_RESAMPLES):
         drawn = generator.integers(len(groups), size=len(groups)).tolist()
-        difference = _difference([e for i in drawn for e in groups[i]], metric)
-        if difference is not None:
-            differences.append(difference)
-    if len(differences) < _RESAMPLES * (1 - _PERCENT_IN_A_TAIL / 100):
+        differences.append(_difference([e for i in drawn for e in groups[i]], metric))
+    return _ends_of(differences)
+
+
+def _ends_of(differences: Sequence[float | None]) -> tuple[float, float] | None:
+    """Give the interval's ends, a resample with no number taken as the worst case.
+
+    A resample can lack a number, such as kappa's when it drew one label only. What it
+    would have given is not known, so it counts as below every difference for the lower
+    end and above every one for the upper end. Leaving it out would move both ends
+    towards the middle. Once such resamples fill a tail, that end is not known and there
+    is no interval.
+    """
+    known = [difference for difference in differences if difference is not None]
+    missing = len(differences) - len(known)
+    if missing >= len(differences) * _PERCENT_IN_A_TAIL / 100:
         return None
-    low, high = numpy.percentile(
-        differences, [_PERCENT_IN_A_TAIL, 100 - _PERCENT_IN_A_TAIL]
-    )
+    # With fewer missing than a tail holds, both percentiles fall on known differences.
+    low = numpy.percentile(known + [-math.inf] * missing, _PERCENT_IN_A_TAIL)
+    high = numpy.percentile(known + [math.inf] * missing, 100 - _PERCENT_IN_A_TAIL)
     return float(low), float(high)
 
 

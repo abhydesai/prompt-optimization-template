@@ -93,8 +93,8 @@ What the library must hold. Each rule has a test with made-up data and scripted 
 32. The difference and its interval are over the test examples counted for both prompts.
     The verdict is `inconclusive`, with the reason, when either test measurement has no
     metric, fewer than two groups hold an example counted for both, the metric has no
-    number over the examples counted for both, or more than 2.5% of the resamples have
-    none.
+    number over the examples counted for both, or at least 2.5% of the resamples have
+    none. Fewer than that count as the worst case for each end of the interval.
 33. Resampling keeps a group whole and keeps each example's two results together. The
     same seed gives the same interval.
 34. Two prompts with identical test results that have a metric give a difference of zero
