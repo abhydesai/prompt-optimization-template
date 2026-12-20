@@ -1,4 +1,4 @@
-"""Train, dev and test splits by group: made once, saved, checked, marked, extended."""
+"""Train, validation and test splits by group: made, saved, checked, marked, extended."""
 
 import json
 import math
@@ -12,7 +12,7 @@ from typing import Literal
 
 from prompt_optimization.task_definition import Example
 
-SplitName = Literal["train", "dev", "test"]
+SplitName = Literal["train", "validation", "test"]
 
 
 @dataclass(frozen=True)
@@ -20,11 +20,11 @@ class SplitFractions:
     """The share of the examples each split is to hold."""
 
     train: float
-    dev: float
+    validation: float
     test: float
 
     def __post_init__(self) -> None:
-        shares = (self.train, self.dev, self.test)
+        shares = (self.train, self.validation, self.test)
         if min(shares) <= 0 or not math.isclose(sum(shares), 1):
             raise ValueError("the three fractions are above zero and add up to 1")
 
@@ -34,7 +34,7 @@ class Splits:
     """The ids of each split, and the examples file they were made from."""
 
     train: tuple[str, ...]
-    dev: tuple[str, ...]
+    validation: tuple[str, ...]
     test: tuple[str, ...]
     examples_sha256: str
     seed: int
@@ -50,7 +50,7 @@ def split_examples_by_group(
     """Put each group in one split, so that the splits come near the fractions."""
     wanted: dict[SplitName, float] = {
         "train": fractions.train * len(examples),
-        "dev": fractions.dev * len(examples),
+        "validation": fractions.validation * len(examples),
         "test": fractions.test * len(examples),
     }
     split_of_group = _share_out(_group_sizes(examples), wanted, seed)
@@ -87,7 +87,7 @@ def read_splits(path: Path) -> Splits:
     examples.
     """
     fields = json.loads(path.read_text(encoding="utf-8"))
-    ids = {name: tuple(fields[name]) for name in ("train", "dev", "test")}
+    ids = {name: tuple(fields[name]) for name in ("train", "validation", "test")}
     return Splits(**(fields | ids))
 
 
@@ -130,8 +130,8 @@ def extend_splits(
     """Make the next splits after a tested run, with a test split of new groups only.
 
     `examples` holds the earlier examples and the new ones. The earlier ones keep their
-    split, apart from the scored test split's, which move to train and dev. They must
-    also keep their group: the splits hold ids, so a changed group is not noticed.
+    split, apart from the scored test split's, which move to train and validation. They
+    must also keep their group: the splits hold ids, so a changed group is not noticed.
     """
     if splits.test_scored_by is None:
         raise ValueError("the test split was not scored, so it can still be used")
@@ -146,13 +146,13 @@ def extend_splits(
     # Weighed without their new examples, so that the tested ones move in proportion.
     tested_ids = set(splits.test)
     tested = _group_sizes([example for example in examples if example.id in tested_ids])
-    train_share = fractions.train / (fractions.train + fractions.dev)
+    train_share = fractions.train / (fractions.train + fractions.validation)
     moved = sum(tested.values())
     split_of_group = earlier | _share_out(
         tested,
-        {"train": train_share * moved, "dev": (1 - train_share) * moved},
+        {"train": train_share * moved, "validation": (1 - train_share) * moved},
         seed,
-        ("train", "dev"),
+        ("train", "validation"),
     )
 
     held: Counter[SplitName] = Counter()
@@ -161,10 +161,10 @@ def extend_splits(
     new = {group: size for group, size in sizes.items() if group not in earlier}
     still_wanted: dict[SplitName, float] = {
         "train": fractions.train * len(examples) - held["train"],
-        "dev": fractions.dev * len(examples) - held["dev"],
+        "validation": fractions.validation * len(examples) - held["validation"],
         "test": fractions.test * len(examples),
     }
-    split_of_group |= _share_out(new, still_wanted, seed, ("train", "dev"))
+    split_of_group |= _share_out(new, still_wanted, seed, ("train", "validation"))
     return _splits_from(examples, split_of_group, seed, examples_sha256)
 
 
@@ -207,7 +207,7 @@ def _splits_from(
     seed: int,
     examples_sha256: str,
 ) -> Splits:
-    ids: dict[SplitName, list[str]] = {"train": [], "dev": [], "test": []}
+    ids: dict[SplitName, list[str]] = {"train": [], "validation": [], "test": []}
     for example in examples:
         ids[split_of_group[example.group]].append(example.id)
     empty = [name for name, members in ids.items() if not members]
@@ -215,7 +215,7 @@ def _splits_from(
         raise ValueError(f"too few groups: nothing is left for {', '.join(empty)}")
     return Splits(
         train=tuple(ids["train"]),
-        dev=tuple(ids["dev"]),
+        validation=tuple(ids["validation"]),
         test=tuple(ids["test"]),
         examples_sha256=examples_sha256,
         seed=seed,
@@ -228,7 +228,7 @@ def _group_sizes(examples: Sequence[Example]) -> Counter[str]:
 
 
 def _ids_of(splits: Splits) -> tuple[str, ...]:
-    return splits.train + splits.dev + splits.test
+    return splits.train + splits.validation + splits.test
 
 
 def _split_of_each_group(
@@ -236,7 +236,7 @@ def _split_of_each_group(
 ) -> dict[str, SplitName]:
     split_of_id: dict[str, SplitName] = {
         **dict.fromkeys(splits.train, "train"),
-        **dict.fromkeys(splits.dev, "dev"),
+        **dict.fromkeys(splits.validation, "validation"),
         **dict.fromkeys(splits.test, "test"),
     }
     return {
@@ -262,7 +262,8 @@ def _refuse_ids_that_differ(splits: Splits, examples: Sequence[Example]) -> None
 def _refuse_a_group_in_two_splits(splits: Splits, examples: Sequence[Example]) -> None:
     group_of = {example.id: example.group for example in examples}
     groups = [
-        {group_of[i] for i in ids} for ids in (splits.train, splits.dev, splits.test)
+        {group_of[i] for i in ids}
+        for ids in (splits.train, splits.validation, splits.test)
     ]
     counts = Counter(group for members in groups for group in members)
     shared = sorted(group for group, count in counts.items() if count > 1)

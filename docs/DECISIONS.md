@@ -229,3 +229,10 @@ built.
 - Rejected or not built: leaving them out below a threshold, as built in version
   2026-12-20.
 
+
+### 2026-12-20: the split for choosing a rewrite is called validation, not dev
+
+- Why: "validation" is the name most machine learning writing and libraries use for this
+  split, GEPA's included, so a reader recognizes it without a definition.
+- Rejected or not built: "valid", which reads as the adjective; reading a `splits.json`
+  saved with the old key `dev`.

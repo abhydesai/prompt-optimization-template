@@ -42,7 +42,7 @@ from prompt_optimization.task_definition import (
 HAND_WRITTEN = "Say yes or nah."
 BETTER = "Say yes."
 SIZE = 8  # of each split, with every example in a group of its own
-IDS = {s: tuple(f"{s}-{n}" for n in range(SIZE)) for s in ("train", "dev", "test")}
+IDS = {s: tuple(f"{s}-{n}" for n in range(SIZE)) for s in ("train", "validation", "test")}
 TEST_CALLS = 2 * SIZE
 
 
@@ -72,13 +72,13 @@ SETTINGS = RunSettings(
 
 # How many of a split's examples a prompt gets right. One it does not name gets none.
 type RightAnswers = dict[str, dict[str, int]]
-IMPROVES: RightAnswers = {BETTER: {"train": 6, "dev": 6, "test": 8}}
+IMPROVES: RightAnswers = {BETTER: {"train": 6, "validation": 6, "test": 8}}
 GETS_WORSE: RightAnswers = {
-    HAND_WRITTEN: {"train": 0, "dev": 0, "test": 8},
-    BETTER: {"train": 6, "dev": 6, "test": 0},
+    HAND_WRITTEN: {"train": 0, "validation": 0, "test": 8},
+    BETTER: {"train": 6, "validation": 6, "test": 0},
 }
-NO_DIFFERENCE: RightAnswers = {BETTER: {"train": 6, "dev": 6, "test": 0}}
-NO_GAIN: RightAnswers = {BETTER: {"train": 6, "dev": 0, "test": 8}}
+NO_DIFFERENCE: RightAnswers = {BETTER: {"train": 6, "validation": 6, "test": 0}}
+NO_GAIN: RightAnswers = {BETTER: {"train": 6, "validation": 0, "test": 8}}
 
 
 class Workspace:
@@ -119,7 +119,7 @@ class Workspace:
         ]
         self.examples_path.write_text("\n".join(map(json.dumps, lines)))
         sha256 = sha256_of_file(self.examples_path)
-        splits = Splits(IDS["train"], IDS["dev"], IDS["test"], sha256, 7, None)
+        splits = Splits(IDS["train"], IDS["validation"], IDS["test"], sha256, 7, None)
         save_splits(splits, self.splits_path)
 
     def run(self, search: Search = search_with_gepa) -> OptimizationResult:
@@ -174,7 +174,7 @@ def with_task_budget(calls: int, usd: float = 100.0) -> RunSettings:
     ("right_answers", "verdict"),
     [(IMPROVES, "improved"), (GETS_WORSE, "worse"), (NO_DIFFERENCE, "inconclusive")],
 )
-def test_a_tested_run_proposes_the_dev_winner_whatever_the_verdict(
+def test_a_tested_run_proposes_the_validation_winner_whatever_the_verdict(
     tmp_path: Path, right_answers: RightAnswers, verdict: str
 ) -> None:
     work = Workspace(tmp_path, right_answers)
@@ -247,7 +247,7 @@ def test_what_was_set_is_saved_before_the_first_call(tmp_path: Path) -> None:
     assert saved["examples_sha256"] == sha256_of_file(work.examples_path)
 
 
-def test_the_rewriting_model_sees_training_examples_and_none_of_dev_or_test(
+def test_the_rewriting_model_sees_training_examples_and_none_of_validation_or_test(
     tmp_path: Path,
 ) -> None:
     work = Workspace(tmp_path, IMPROVES)
@@ -256,11 +256,12 @@ def test_the_rewriting_model_sees_training_examples_and_none_of_dev_or_test(
 
     requests = "\n".join(work.rewrite_requests)
     assert "train-" in requests
-    assert "dev-" not in requests
+    assert "validation-" not in requests
     assert "test-" not in requests
 
 
-# The test and one dev measurement take 24 calls, so these end at many points of a search.
+# The test and one validation measurement take 24 calls, so these end at many points of
+# a search.
 @pytest.mark.parametrize("calls", range(TEST_CALLS + SIZE, 60, 3))
 def test_no_budget_of_calls_is_passed_and_a_test_that_starts_is_whole(
     tmp_path: Path, calls: int
@@ -294,7 +295,7 @@ def test_every_prompt_measured_is_in_the_record_once_with_its_parent_and_cost(
     tmp_path: Path,
 ) -> None:
     rewrites = ("Say nah.", BETTER, "A prompt that is too long.", "Say it.")
-    right_answers = IMPROVES | {rewrites[2]: {"train": 8, "dev": 8, "test": 8}}
+    right_answers = IMPROVES | {rewrites[2]: {"train": 8, "validation": 8, "test": 8}}
     work = Workspace(tmp_path, right_answers, rewrites, with_task_budget(120))
 
     record = work.run().record
@@ -365,12 +366,12 @@ def test_failed_and_unclear_replies_count_in_the_record_as_they_did_in_the_run(
 ) -> None:
     def measure_one_rewrite(inputs: SearchInputs) -> SearchOutcome:
         inputs.measure_on_train(BETTER, IDS["train"][:4])
-        inputs.score_on_dev(BETTER, inputs.dev_ids)
+        inputs.score_on_validation(BETTER, inputs.validation_ids)
         return SearchOutcome((Proposal(BETTER, HAND_WRITTEN, 1),), "search_completed")
 
     settings = replace(SETTINGS, retries=1, completeness_floor=0.9)
     work = Workspace(tmp_path, IMPROVES, settings=settings)
-    work.fails_on, work.unclear_on = {"train-0"}, {"train-1", "dev-0"}
+    work.fails_on, work.unclear_on = {"train-0"}, {"train-1", "validation-0"}
 
     result = work.run(measure_one_rewrite)
 
@@ -378,17 +379,17 @@ def test_failed_and_unclear_replies_count_in_the_record_as_they_did_in_the_run(
     hand_written, rewrite = record.candidates
     assert (rewrite.train_examples_measured, rewrite.train_mean_score) == (4, 0.5)
     assert rewrite.task_calls == (4 + 2) + (SIZE + 1)  # three were asked again
-    assert (rewrite.dev_metric, rewrite.decision.reason) == (None, "not_measured")
+    assert (rewrite.validation_metric, rewrite.decision.reason) == (None, "not_measured")
     assert hand_written.task_usd + rewrite.task_usd == pytest.approx(
         record.task_model_spent.usd
     )
-    assert "The hand-written prompt has no metric on dev" in (
+    assert "The hand-written prompt has no metric on validation" in (
         result.report_path.read_text()
     )
 
 
-@pytest.mark.parametrize("split", ["dev", "test"])
-def test_a_search_cannot_read_the_replies_on_dev_or_test(
+@pytest.mark.parametrize("split", ["validation", "test"])
+def test_a_search_cannot_read_the_replies_on_validation_or_test(
     tmp_path: Path, split: str
 ) -> None:
     def read_held_out_replies(inputs: SearchInputs) -> SearchOutcome:
@@ -399,4 +400,4 @@ def test_a_search_cannot_read_the_replies_on_dev_or_test(
 
     with pytest.raises(ValueError, match=f"not in the training split: {split}-0"):
         work.run(read_held_out_replies)
-    assert len(work.task_requests) == SIZE  # the hand-written prompt on dev
+    assert len(work.task_requests) == SIZE  # the hand-written prompt on validation

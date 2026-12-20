@@ -27,8 +27,8 @@ type ReasonCode = (
 
 
 @dataclass(frozen=True)
-class DevScore:
-    """What the rule knows of a prompt: its length and its dev metric, if it has one."""
+class ValidationScore:
+    """What the rule knows of a prompt: its length and its validation metric, if any."""
 
     prompt_id: str
     prompt_chars: int
@@ -48,15 +48,16 @@ class Decision:
 
 
 def accept_candidates(
-    hand_written: DevScore,
-    proposals: Sequence[DevScore],
+    hand_written: ValidationScore,
+    proposals: Sequence[ValidationScore],
     rule: AcceptanceRule,
     max_prompt_chars: int,
 ) -> tuple[Decision, ...]:
     """Decide on the hand-written prompt and then on each proposal, in their order.
 
-    The winner is the proposal with the highest dev metric of those whose gain is high
-    enough, the earlier of two that are equal. With none, the hand-written prompt is kept.
+    The winner is the proposal with the highest validation metric of those whose gain is
+    high enough, the earlier of two that are equal. With none, the hand-written prompt is
+    kept.
     """
     gains = [_gain(proposal, hand_written) for proposal in proposals]
     reasons = [
@@ -90,14 +91,14 @@ def winner_of(decisions: Sequence[Decision]) -> str:
     return winner
 
 
-def _gain(proposal: DevScore, hand_written: DevScore) -> float | None:
+def _gain(proposal: ValidationScore, hand_written: ValidationScore) -> float | None:
     if proposal.metric is None or hand_written.metric is None:
         return None
     return proposal.metric - hand_written.metric
 
 
 def _why_refused(
-    proposal: DevScore,
+    proposal: ValidationScore,
     gain: float | None,
     rule: AcceptanceRule,
     max_prompt_chars: int,

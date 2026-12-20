@@ -10,10 +10,10 @@ looks better and is not. The rewrite learns the examples it was shown, the choic
 many rewrites fits the examples used to choose, small gains are taken as wins, and the
 cost is known only at the end. The template holds the loop to these rules:
 
-- The train, dev and test splits are saved before the first run, and the model that
+- The train, validation and test splits are saved before the first run, and the model that
   writes the rewrites sees training examples only.
-- A rewrite wins only if it beats the hand-written prompt on dev by the smallest gain
-  set before the run.
+- A rewrite wins only if it beats the hand-written prompt on validation by the smallest
+  gain set before the run.
 - The winner and the hand-written prompt are compared once on the test split, and the
   verdict may be inconclusive. A test split is scored once; new examples extend the
   splits for the next try.

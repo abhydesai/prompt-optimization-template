@@ -3,8 +3,8 @@
 import pytest
 
 from prompt_optimization.accept_candidates import (
-    DevScore,
     ReasonCode,
+    ValidationScore,
     WhyNoMetric,
     accept_candidates,
     winner_of,
@@ -15,16 +15,16 @@ from prompt_optimization.run_settings import AcceptanceRule
 LONGEST = 100
 
 
-def scored(prompt_id: str, metric: float, chars: int = 50) -> DevScore:
-    return DevScore(prompt_id, chars, metric, None)
+def scored(prompt_id: str, metric: float, chars: int = 50) -> ValidationScore:
+    return ValidationScore(prompt_id, chars, metric, None)
 
 
-def without_metric(prompt_id: str, why: WhyNoMetric, chars: int = 50) -> DevScore:
-    return DevScore(prompt_id, chars, None, why)
+def without_metric(prompt_id: str, why: WhyNoMetric, chars: int = 50) -> ValidationScore:
+    return ValidationScore(prompt_id, chars, None, why)
 
 
 def outcome(
-    hand_written: DevScore, *proposals: DevScore, min_gain: float = 0.0
+    hand_written: ValidationScore, *proposals: ValidationScore, min_gain: float = 0.0
 ) -> tuple[str, list[ReasonCode]]:
     """The winner, and the reason of each proposal."""
     decisions = accept_candidates(
@@ -38,7 +38,7 @@ def outcome(
     return winner_of(decisions), [decision.reason for decision in decisions[1:]]
 
 
-def test_the_highest_dev_metric_wins_if_its_gain_is_enough() -> None:
+def test_the_highest_validation_metric_wins_if_its_gain_is_enough() -> None:
     proposals = scored("a", 0.65), scored("b", 0.9), scored("c", 0.8)
 
     assert outcome(scored("hand", 0.6), *proposals, min_gain=0.1) == (
@@ -139,7 +139,7 @@ def test_a_proposal_past_the_longest_length_is_not_accepted_whatever_its_metric(
     )
 
 
-def test_a_proposal_with_no_dev_metric_is_not_accepted() -> None:
+def test_a_proposal_with_no_validation_metric_is_not_accepted() -> None:
     proposals = (
         without_metric("a", "search_dropped"),
         without_metric("b", "not_measured"),
@@ -151,7 +151,9 @@ def test_a_proposal_with_no_dev_metric_is_not_accepted() -> None:
     )
 
 
-def test_nothing_is_accepted_when_the_hand_written_prompt_has_no_dev_metric() -> None:
+def test_nothing_is_accepted_when_the_hand_written_prompt_has_no_validation_metric() -> (
+    None
+):
     hand_written = without_metric("hand", "not_measured")
 
     proposals = scored("a", 1.0), without_metric("b", "search_dropped")

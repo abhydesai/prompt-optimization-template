@@ -34,7 +34,7 @@ from prompt_optimization.task_definition import (
 
 HAND_WRITTEN = "Give a number.\n"  # the newline is one GEPA would strip from a rewrite
 PLENTY = ModelBudget(10_000, 1_000.0)
-SPLITS = {"train": 7, "dev": 4}
+SPLITS = {"train": 7, "validation": 4}
 
 
 def closeness(output: JsonValue, label: JsonValue) -> float:
@@ -62,7 +62,7 @@ EXAMPLES = {
     for n in range(count)
 }
 TRAIN = tuple(e for e in EXAMPLES.values() if e.id.startswith("train"))
-DEV_IDS = tuple(i for i in EXAMPLES if i.startswith("dev"))
+VALIDATION_IDS = tuple(i for i in EXAMPLES if i.startswith("validation"))
 
 
 class Run:
@@ -92,17 +92,17 @@ class Run:
             measurements_path=work_dir / "measurements.jsonl",
         )
 
-        def score_on_dev(prompt: str, ids: Sequence[str]) -> tuple[float, ...]:
-            split = measurer.measure_split(prompt, "dev", ids)
+        def score_on_validation(prompt: str, ids: Sequence[str]) -> tuple[float, ...]:
+            split = measurer.measure_split(prompt, "validation", ids)
             return scores_for_search(split.measurement, ids)
 
         self.inputs = SearchInputs(
             hand_written_prompt=HAND_WRITTEN,
             task=task,
             train=TRAIN,
-            dev_ids=DEV_IDS,
+            validation_ids=VALIDATION_IDS,
             measure_on_train=measurer.measure_batch,
-            score_on_dev=score_on_dev,
+            score_on_validation=score_on_validation,
             rewrite=self._rewrite,
             budget_was_refused=self._was_refused,
             max_example_evaluations=100,
@@ -207,7 +207,7 @@ def test_every_parameter_is_passed_by_a_name_that_the_pinned_gepa_has(
     assert spy.named["use_merge"] is False
 
 
-def test_the_rewriting_model_sees_training_examples_and_nothing_of_dev(
+def test_the_rewriting_model_sees_training_examples_and_nothing_of_validation(
     tmp_path: Path,
 ) -> None:
     run = Run(tmp_path)
@@ -218,8 +218,10 @@ def test_the_rewriting_model_sees_training_examples_and_nothing_of_dev(
     for n in range(SPLITS["train"]):
         assert f"train input {n}" in requests
         assert f"train comment {n}" in requests
-    assert "dev" not in requests
-    assert any(request.input_text.startswith("dev") for request in run.task_requests)
+    assert "validation" not in requests
+    assert any(
+        request.input_text.startswith("validation") for request in run.task_requests
+    )
 
 
 def test_an_example_that_gepa_repeats_in_a_batch_is_written_up_and_shown_once(
@@ -335,7 +337,7 @@ def test_a_blank_hand_written_prompt_is_measured_like_any_other(tmp_path: Path) 
     outcome = search_with_gepa(run.inputs)
 
     measured = {r.input_text for r in run.task_requests if not r.instruction}
-    assert {f"dev input {n}" for n in range(SPLITS["dev"])} <= measured
+    assert {f"validation input {n}" for n in range(SPLITS["validation"])} <= measured
     assert "train input" in run.rewrite_requests[0]
     assert outcome.proposals[0] == Proposal("Rewrite 1", "", 1)
 

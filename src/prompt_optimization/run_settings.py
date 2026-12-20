@@ -57,7 +57,7 @@ class Budget:
 
 @dataclass(frozen=True)
 class AcceptanceRule:
-    """What a rewrite has to gain on dev to be accepted."""
+    """What a rewrite has to gain on validation to be accepted."""
 
     min_gain: float  # in the metric's units, zero or more
 
@@ -122,16 +122,21 @@ def check_settings_before_run(
     test = held_back_for_test(
         settings, splits, examples, hand_written_prompt, task, models
     )
-    dev_calls, dev_usd = _worst_case_of_measuring(
-        [hand_written_prompt], splits.dev, by_id, task, models.task, settings.retries
+    validation_calls, validation_usd = _worst_case_of_measuring(
+        [hand_written_prompt],
+        splits.validation,
+        by_id,
+        task,
+        models.task,
+        settings.retries,
     )
     cap = settings.budget.task_model
-    calls = test.calls + dev_calls
-    usd = exact_usd(test.usd) + dev_usd
+    calls = test.calls + validation_calls
+    usd = exact_usd(test.usd) + validation_usd
     if calls > cap.calls or usd > exact_usd(cap.usd):
         raise SettingsError(
             f"the task model's budget is {cap.calls} calls and ${cap.usd}; the test and "
-            f"one dev measurement can take {calls} calls and ${_rounded_up(usd)}"
+            f"one validation measurement can take {calls} calls and ${_rounded_up(usd)}"
         )
 
 

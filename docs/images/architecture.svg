@@ -32,13 +32,13 @@
   <text x="425" y="128" text-anchor="middle" fill="#3D4858" font-size="12">refuse to start; write run.json</text>
   <rect x="310" y="152" width="230" height="44" rx="6" fill="#ffffff" stroke="#1C5FA8"/>
   <text x="425" y="172" text-anchor="middle" fill="#1B2430">2. Baseline</text>
-  <text x="425" y="188" text-anchor="middle" fill="#3D4858" font-size="12">hand-written prompt on dev</text>
+  <text x="425" y="188" text-anchor="middle" fill="#3D4858" font-size="12">hand-written prompt on validation</text>
   <rect x="310" y="212" width="230" height="44" rx="6" fill="#ffffff" stroke="#1C5FA8"/>
   <text x="425" y="232" text-anchor="middle" fill="#1B2430">3. Search: GEPA (swap point)</text>
-  <text x="425" y="248" text-anchor="middle" fill="#3D4858" font-size="12">train examples, dev scores only</text>
+  <text x="425" y="248" text-anchor="middle" fill="#3D4858" font-size="12">train examples, validation scores only</text>
   <rect x="310" y="272" width="230" height="44" rx="6" fill="#ffffff" stroke="#1C5FA8"/>
   <text x="425" y="292" text-anchor="middle" fill="#1B2430">4. Accept</text>
-  <text x="425" y="308" text-anchor="middle" fill="#3D4858" font-size="12">the rule set before the run, on dev</text>
+  <text x="425" y="308" text-anchor="middle" fill="#3D4858" font-size="12">the rule set before the run, on validation</text>
   <rect x="310" y="332" width="230" height="44" rx="6" fill="#ffffff" stroke="#1C5FA8"/>
   <text x="425" y="352" text-anchor="middle" fill="#1B2430">5. Test, once</text>
   <text x="425" y="368" text-anchor="middle" fill="#3D4858" font-size="12">winner and hand-written, interval</text>

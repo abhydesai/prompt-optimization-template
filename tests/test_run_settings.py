@@ -27,7 +27,7 @@ from prompt_optimization.task_definition import (
 )
 
 PROMPT = "Grade it."
-IDS = ("train", "dev-1", "dev-2", "test-1", "test-2", "test-3")
+IDS = ("train", "validation-1", "validation-2", "test-1", "test-2", "test-3")
 EXAMPLES = [Example(i, i, {"text": i * 3}, "pass", None) for i in IDS]
 SPLITS = Splits(IDS[:1], IDS[1:3], IDS[3:], "sha-1", 0, None)
 TASK = TaskDefinition(
@@ -112,13 +112,13 @@ def test_a_folder_that_holds_an_earlier_run_is_refused(tmp_path: Path, name: str
         check(tmp_path)
 
 
-def test_a_budget_that_covers_only_part_of_the_test_and_one_dev_read_is_refused(
+def test_a_budget_that_covers_only_part_of_the_test_and_one_validation_read_is_refused(
     tmp_path: Path,
 ) -> None:
     # Two attempts each. Test: three inputs of 18 bytes, after 9 and after 80 bytes.
-    # Dev: two inputs of 15 bytes after 9 bytes.
+    # Validation: two inputs of 36 bytes after 9 bytes.
     calls = 2 * (2 * 3 + 2)
-    usd = 2 * (3 * (9 + 18) + 3 * (80 + 18) + 2 * (9 + 15)) / 10_000
+    usd = 2 * (3 * (9 + 18) + 3 * (80 + 18) + 2 * (9 + 36)) / 10_000
 
     check(tmp_path, with_task_budget(calls, usd + 0.00001))
     with pytest.raises(SettingsError, match="can take 16 calls"):
