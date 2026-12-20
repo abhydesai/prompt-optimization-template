@@ -515,6 +515,7 @@ class CandidateRecord:
 class RunRecord:
     run_id: str
     candidates: tuple[CandidateRecord, ...]
+    min_gain: float                      # of the rule, shown beside the difference
     test: TestComparison
     search_ended: str
     task_model_spent: ModelBudget
