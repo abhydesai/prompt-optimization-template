@@ -35,5 +35,8 @@ the same day adds a number, as in `2026-12-20.1`.
 - `optimize_prompt`, the one entry point: it checks the settings, measures the
   hand-written prompt, searches, accepts or refuses, tests the winner once and saves the
   run to its folder.
+- Three examples with made-up data that run with no network and no key: a pass or fail
+  judge, a judge that scores 1 to 5, and a classification task. They use the models named
+  in `.env` when there are any.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull
   request template.

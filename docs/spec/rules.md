@@ -121,7 +121,8 @@ What the library must hold. Each rule has a test with made-up data and scripted 
 43. `gepa` is imported only in `search_with_gepa.py`, `openai` only in
     `call_model_with_openai.py`, and `eval_harness` only in `measure_prompt.py`,
     `meter_spend.py` and `run_record.py`. Ruff's banned-import rule enforces this.
-44. No module in `src/` imports from `examples/`.
+44. No module in `src/` imports from `examples/`. Ruff's banned-import rule enforces
+    this.
 45. The test suite passes with sockets disabled and no provider key set.
 46. Every parameter `search_with_gepa` passes exists in the signature of `gepa.optimize`
     at the pinned version.

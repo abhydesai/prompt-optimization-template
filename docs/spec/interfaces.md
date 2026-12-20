@@ -596,8 +596,19 @@ the first test call.
 
 Each is a folder in `examples/` with its task, a made-up examples file, a hand-written
 prompt, scripted models, and `run_example.py`, which makes the splits if absent and runs
-`optimize_prompt`. With no `.env`, the scripted models answer; with `OPENAI_BASE_URL`
-and model names in `.env`, the built model call does.
+`optimize_prompt`. `uv run python -m examples.<folder>.run_example` runs one from the
+project's folder. With no `.env`, the scripted models answer; with `OPENAI_BASE_URL` and
+the models in `.env`, the built model call does. The variables of the task model are
+`TASK_MODEL`, `TASK_MODEL_USD_PER_MILLION_INPUT_TOKENS` and
+`TASK_MODEL_USD_PER_MILLION_OUTPUT_TOKENS`, and those of the rewriting model start with
+`REWRITE_MODEL`. The prices are required, since the budget in dollars rests on them.
+
+The splits and the runs of an example go to `runs/<folder>/`, which git ignores. Its test
+split is used once, so a second run is refused. Deleting the folder starts the made-up
+example anew.
+
+Each task's `render_input` ends with the form of the reply it asks for, so that a rewrite
+cannot lose it.
 
 | Example | Label | Score per example, for the search | Metric | Shown as |
 |---|---|---|---|---|
@@ -609,6 +620,7 @@ The pass or fail example takes the label shares from the training split. Its mea
 then follows balanced accuracy, which moves with kappa when one label is much more common.
 
 The scripted models are built from `examples/scripted_models.py`, whose worst case is
-never below its bill. The scripted task model answers from a table of rewrites it recognizes, so a rewrite can
-do better; the scripted rewriting model returns a fixed series of rewrites. The data are
+never below its bill. The scripted task model answers from a table of rewrites it
+recognizes, so a rewrite can do better; the scripted rewriting model returns a fixed
+series of rewrites. The data are
 about 60 examples in about 20 groups, split 40, 30 and 30 per cent by group.

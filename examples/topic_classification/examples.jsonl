@@ -1,0 +1,60 @@
+{"id": "message-01-1", "group": "customer-01", "input": {"message": "I was charged twice for the same order."}, "label": "billing"}
+{"id": "message-01-2", "group": "customer-01", "input": {"message": "Please send the invoice to my company."}, "label": "billing"}
+{"id": "message-01-3", "group": "customer-01", "input": {"message": "When will my parcel arrive?"}, "label": "delivery"}
+{"id": "message-02-1", "group": "customer-02", "input": {"message": "I sent the shoes back. When do I get my refund?"}, "label": "returns", "label_comment": "Money for something sent back is about the return."}
+{"id": "message-02-2", "group": "customer-02", "input": {"message": "I cannot log in since this morning."}, "label": "account"}
+{"id": "message-02-3", "group": "customer-02", "input": {"message": "The courier rang at the wrong door."}, "label": "delivery"}
+{"id": "message-03-1", "group": "customer-03", "input": {"message": "My parcel went to my old address."}, "label": "delivery", "label_comment": "The address is where the parcel goes, so it is about the delivery."}
+{"id": "message-03-2", "group": "customer-03", "input": {"message": "How do I change my password?"}, "label": "account"}
+{"id": "message-03-3", "group": "customer-03", "input": {"message": "Can I pay in three parts?"}, "label": "billing"}
+{"id": "message-04-1", "group": "customer-04", "input": {"message": "The jacket is too small. Can I exchange it?"}, "label": "returns"}
+{"id": "message-04-2", "group": "customer-04", "input": {"message": "The refund for my return is 10 euros short."}, "label": "returns", "label_comment": "Money for something sent back is about the return."}
+{"id": "message-04-3", "group": "customer-04", "input": {"message": "Which card do you have on file for me?"}, "label": "billing"}
+{"id": "message-05-1", "group": "customer-05", "input": {"message": "Please change the address on parcel 4417."}, "label": "delivery", "label_comment": "The address is where the parcel goes, so it is about the delivery."}
+{"id": "message-05-2", "group": "customer-05", "input": {"message": "The tracking link shows nothing."}, "label": "delivery"}
+{"id": "message-05-3", "group": "customer-05", "input": {"message": "I want to delete my account."}, "label": "account"}
+{"id": "message-06-1", "group": "customer-06", "input": {"message": "I was charged for shipping, but it was free."}, "label": "billing"}
+{"id": "message-06-2", "group": "customer-06", "input": {"message": "Where is the label to send the lamp back?"}, "label": "returns"}
+{"id": "message-06-3", "group": "customer-06", "input": {"message": "I get no code when I log in."}, "label": "account"}
+{"id": "message-07-1", "group": "customer-07", "input": {"message": "I returned two shirts, and the refund is for one."}, "label": "returns", "label_comment": "Money for something sent back is about the return."}
+{"id": "message-07-2", "group": "customer-07", "input": {"message": "The courier left the box in the rain."}, "label": "delivery"}
+{"id": "message-07-3", "group": "customer-07", "input": {"message": "My invoice shows the wrong VAT number."}, "label": "billing"}
+{"id": "message-08-1", "group": "customer-08", "input": {"message": "Can the parcel go to my work address?"}, "label": "delivery", "label_comment": "The address is where the parcel goes, so it is about the delivery."}
+{"id": "message-08-2", "group": "customer-08", "input": {"message": "Can I return a gift without the receipt?"}, "label": "returns"}
+{"id": "message-08-3", "group": "customer-08", "input": {"message": "Why did the price change after I paid?"}, "label": "billing"}
+{"id": "message-09-1", "group": "customer-09", "input": {"message": "My password reset mail does not come."}, "label": "account"}
+{"id": "message-09-2", "group": "customer-09", "input": {"message": "Will I get a refund if I return the sofa?"}, "label": "returns", "label_comment": "Money for something sent back is about the return."}
+{"id": "message-09-3", "group": "customer-09", "input": {"message": "The parcel is marked as delivered, but it is not here."}, "label": "delivery"}
+{"id": "message-10-1", "group": "customer-10", "input": {"message": "I need an invoice for last year."}, "label": "billing"}
+{"id": "message-10-2", "group": "customer-10", "input": {"message": "Please stop the newsletter to my email."}, "label": "account"}
+{"id": "message-10-3", "group": "customer-10", "input": {"message": "I sent back the wrong item by mistake."}, "label": "returns"}
+{"id": "message-11-1", "group": "customer-11", "input": {"message": "The delivery address is missing the flat number."}, "label": "delivery", "label_comment": "The address is where the parcel goes, so it is about the delivery."}
+{"id": "message-11-2", "group": "customer-11", "input": {"message": "You charged my old card."}, "label": "billing"}
+{"id": "message-11-3", "group": "customer-11", "input": {"message": "Someone else can log in as me."}, "label": "account"}
+{"id": "message-12-1", "group": "customer-12", "input": {"message": "How long do I have to return a coat?"}, "label": "returns"}
+{"id": "message-12-2", "group": "customer-12", "input": {"message": "It says my payment failed, but the money is gone."}, "label": "billing"}
+{"id": "message-12-3", "group": "customer-12", "input": {"message": "Can the courier call me first?"}, "label": "delivery"}
+{"id": "message-13-1", "group": "customer-13", "input": {"message": "My refund for the returned boots is not here yet."}, "label": "returns", "label_comment": "Money for something sent back is about the return."}
+{"id": "message-13-2", "group": "customer-13", "input": {"message": "How do I change my email?"}, "label": "account"}
+{"id": "message-13-3", "group": "customer-13", "input": {"message": "The parcel was open when it came."}, "label": "delivery"}
+{"id": "message-14-1", "group": "customer-14", "input": {"message": "I typed the wrong address for my order."}, "label": "delivery", "label_comment": "The address is where the parcel goes, so it is about the delivery."}
+{"id": "message-14-2", "group": "customer-14", "input": {"message": "Is there a fee if I pay by card?"}, "label": "billing"}
+{"id": "message-14-3", "group": "customer-14", "input": {"message": "Your app shows me as signed out all the time."}, "label": "account"}
+{"id": "message-15-1", "group": "customer-15", "input": {"message": "Do I pay for the postage when I send it back?"}, "label": "returns"}
+{"id": "message-15-2", "group": "customer-15", "input": {"message": "My invoice is in the wrong currency."}, "label": "billing"}
+{"id": "message-15-3", "group": "customer-15", "input": {"message": "It should have been here on Monday."}, "label": "delivery"}
+{"id": "message-16-1", "group": "customer-16", "input": {"message": "Please close my profile and remove my data."}, "label": "account"}
+{"id": "message-16-2", "group": "customer-16", "input": {"message": "I want to exchange the blue mug for a red one."}, "label": "returns"}
+{"id": "message-16-3", "group": "customer-16", "input": {"message": "Can you deliver on a Saturday?"}, "label": "delivery"}
+{"id": "message-17-1", "group": "customer-17", "input": {"message": "The parcel is at a pick-up point I do not know."}, "label": "delivery"}
+{"id": "message-17-2", "group": "customer-17", "input": {"message": "Refund me for the chair I returned."}, "label": "returns", "label_comment": "Money for something sent back is about the return."}
+{"id": "message-17-3", "group": "customer-17", "input": {"message": "I was charged in dollars."}, "label": "billing"}
+{"id": "message-18-1", "group": "customer-18", "input": {"message": "The address label was torn and the courier took it back."}, "label": "delivery", "label_comment": "The address is where the parcel goes, so it is about the delivery."}
+{"id": "message-18-2", "group": "customer-18", "input": {"message": "My password is not accepted."}, "label": "account"}
+{"id": "message-18-3", "group": "customer-18", "input": {"message": "How do I pay an open invoice?"}, "label": "billing"}
+{"id": "message-19-1", "group": "customer-19", "input": {"message": "The return form asks for a number I do not have."}, "label": "returns"}
+{"id": "message-19-2", "group": "customer-19", "input": {"message": "Change the name on my account, please."}, "label": "account"}
+{"id": "message-19-3", "group": "customer-19", "input": {"message": "Why is there a second payment on my statement?"}, "label": "billing"}
+{"id": "message-20-1", "group": "customer-20", "input": {"message": "Send it to my new address, please."}, "label": "delivery", "label_comment": "The address is where the parcel goes, so it is about the delivery."}
+{"id": "message-20-2", "group": "customer-20", "input": {"message": "My refund went to a closed card after my return."}, "label": "returns", "label_comment": "Money for something sent back is about the return."}
+{"id": "message-20-3", "group": "customer-20", "input": {"message": "I never got the mail to confirm my account."}, "label": "account"}
