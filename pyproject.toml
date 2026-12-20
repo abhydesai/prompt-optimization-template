@@ -1,6 +1,6 @@
 [project]
 name = "prompt-optimization-template"
-version = "2026.12.20.1"
+version = "2026.12.20.2"
 description = "A template for tuning one prompt against labelled examples."
 requires-python = ">=3.12"
 readme = "README.md"

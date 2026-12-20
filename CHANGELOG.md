@@ -8,6 +8,10 @@ the same day adds a number, as in `2026-12-20.1`.
 
 ## Unreleased
 
+Nothing yet.
+
+## 2026-12-20.2
+
 - The dev split is renamed validation everywhere: `SplitFractions.validation`,
   `Splits.validation`, the `validation` key of `splits.json`, `ValidationScore`, the
   `validation_metric` and `validation_completeness` fields of `record.json`, and the
