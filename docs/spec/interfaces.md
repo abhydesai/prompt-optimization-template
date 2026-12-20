@@ -550,8 +550,8 @@ it had measured.
 
 In a candidate's record:
 
-- The train score is the mean of the scores the search received, 0 for an example that
-  does not count. Examples that were not reached are left out.
+- The train score is the mean over the training examples the search measured, each once,
+  with 0 for an example that does not count. Examples that were not reached are left out.
 - `task_calls` and `task_usd` hold every attempt of the prompt, on all splits. A call that
   brought no bill stands at its worst case, as on the meter.
 - `rewrite_usd` is the cost of the rewriting calls made since the prompt before it was
@@ -596,8 +596,20 @@ the first test call.
 
 Each is a folder in `examples/` with its task, a made-up examples file, a hand-written
 prompt, scripted models, and `run_example.py`, which makes the splits if absent and runs
-`optimize_prompt`. With no `.env`, the scripted models answer; with `OPENAI_BASE_URL`
-and model names in `.env`, the built model call does.
+`optimize_prompt`. `uv run python -m examples.<folder>.run_example` runs one from the
+project's folder, and the scripted models answer. With `--env-file .env` after `uv run`
+and `OPENAI_BASE_URL`, `OPENAI_API_KEY` and the models in `.env`, the built model call
+does. The command prints which model answered. The variables of the task model are
+`TASK_MODEL`, `TASK_MODEL_USD_PER_MILLION_INPUT_TOKENS` and
+`TASK_MODEL_USD_PER_MILLION_OUTPUT_TOKENS`, and those of the rewriting model start with
+`REWRITE_MODEL`. The prices are required, since the budget in dollars rests on them.
+
+The splits and the runs of an example go to `runs/<folder>/`, which git ignores. Its test
+split is used once, so a run is refused after one that tested a rewrite. Deleting the
+folder starts the made-up example anew.
+
+Each task's `render_input` ends with the form of the reply it asks for, so that a rewrite
+cannot lose it.
 
 | Example | Label | Score per example, for the search | Metric | Shown as |
 |---|---|---|---|---|
@@ -609,6 +621,7 @@ The pass or fail example takes the label shares from the training split. Its mea
 then follows balanced accuracy, which moves with kappa when one label is much more common.
 
 The scripted models are built from `examples/scripted_models.py`, whose worst case is
-never below its bill. The scripted task model answers from a table of rewrites it recognizes, so a rewrite can
-do better; the scripted rewriting model returns a fixed series of rewrites. The data are
+never below its bill. The scripted task model answers from a table of rewrites it
+recognizes, so a rewrite can do better; the scripted rewriting model returns a fixed
+series of rewrites. The data are
 about 60 examples in about 20 groups, split 40, 30 and 30 per cent by group.

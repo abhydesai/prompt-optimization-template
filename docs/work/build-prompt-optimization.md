@@ -104,7 +104,7 @@ checks passing, each pull request reviewed and merged.
 
 ### Stage 5: The examples and the documents
 
-- [ ] 5.1 The three examples in `examples/`, each with made-up data, a hand-written
+- [x] 5.1 The three examples in `examples/`, each with made-up data, a hand-written
       prompt, scripted models and `run_example.py`. Tests: each runs end to end in a
       temporary folder. Rules 18, 19 and 44.
 - [ ] 5.2 The README, `.env.example`, `CHANGELOG.md` and the first version's tag. Then
@@ -135,8 +135,9 @@ Step 2.1 added the built model call and `examples/scripted_models.py`. Step 2.2 
 metrics, and step 2.3 the measuring of a prompt through the harness.
 Step 3.1 added the acceptance rule, step 3.2 the comparison on test, and step 3.3 the
 search. Step 4.1 added the record of a run and its report, and step 4.2
-the run itself.
+the run itself. Step 5.1 added the three examples.
 
-- For step 5.1: `tests/test_optimize_prompt.py` shows a whole run on scripted models.
+- For step 5.2: `.env.example` needs the variables that `examples/start_example_run.py`
+  reads. They are listed in `docs/spec/interfaces.md` under "The examples".
 - With a budget that covers no more than the test and one dev measurement, the search ends
   as `search_completed` before it asks for a rewrite.

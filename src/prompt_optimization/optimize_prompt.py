@@ -350,7 +350,7 @@ class _SearchNotes:
         decision: Decision,
         task_model: _NotedModel,
     ) -> CandidateRecord:
-        # The scores are those the search received: 0 for an example that does not count.
+        # Each example once, with the score the search received: 0 if it does not count.
         train_scores = [
             result.score or 0.0
             for result in self._on_train[prompt].values()

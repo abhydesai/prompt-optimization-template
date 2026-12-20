@@ -25,3 +25,6 @@ __pycache__/
 .ruff_cache/
 .coverage
 htmlcov/
+
+# What the examples write when they run.
+runs/
