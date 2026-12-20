@@ -1,12 +1,16 @@
 """The acceptance rule: which proposal, if any, takes the hand-written prompt's place."""
 
-import math
 from collections.abc import Sequence
 from dataclasses import dataclass
-from fractions import Fraction
 from typing import Literal
 
 from prompt_optimization.run_settings import AcceptanceRule
+
+# A metric worked out in floats is off by a rounding error, so a gain of exactly the
+# minimum can come out just short, and no gain just above zero. This is far above such
+# errors and far below a gain that matters, for metrics below about a million. It is not
+# meant for larger ones, or for a metric whose differences are this small.
+ROUNDING = 1e-9
 
 type WhyNoMetric = Literal["search_dropped", "not_measured"]
 type ReasonCode = (
@@ -56,8 +60,8 @@ def accept_candidates(
     """
     gains = [_gain(proposal, hand_written) for proposal in proposals]
     reasons = [
-        _why_refused(proposal, hand_written.metric, rule, max_prompt_chars)
-        for proposal in proposals
+        _why_refused(proposal, gain, rule, max_prompt_chars)
+        for proposal, gain in zip(proposals, gains, strict=True)
     ]
     # `max` gives the first of equals, which is the earlier proposal.
     winner = max(
@@ -94,7 +98,7 @@ def _gain(proposal: DevScore, hand_written: DevScore) -> float | None:
 
 def _why_refused(
     proposal: DevScore,
-    hand_written_metric: float | None,
+    gain: float | None,
     rule: AcceptanceRule,
     max_prompt_chars: int,
 ) -> ReasonCode | None:
@@ -103,27 +107,8 @@ def _why_refused(
         return "too_long"
     if proposal.metric is None:
         return proposal.why_no_metric or "not_measured"
-    if hand_written_metric is None:
+    if gain is None:
         return "no_baseline"
-    if is_higher(proposal.metric, hand_written_metric) and gain_reaches(
-        proposal.metric, hand_written_metric, rule.min_gain
-    ):
-        return None
-    return "gain_below_minimum"
-
-
-def gain_reaches(metric: float, over: float, gain: float) -> bool:
-    """Say whether a metric is higher than another by at least the gain given.
-
-    A float is the nearest one to the number meant, so a gain of exactly the minimum, as
-    0.7 over 0.6 is for 0.1, can come out just short. The shortfall allowed is what this
-    rounding can make: one step between floats at each of the three numbers. It does not
-    cover a metric whose own arithmetic is off by more.
-    """
-    shortfall = Fraction(gain) - (Fraction(metric) - Fraction(over))
-    return shortfall <= sum(Fraction(math.ulp(number)) for number in (metric, over, gain))
-
-
-def is_higher(metric: float, over: float) -> bool:
-    """Say whether a metric is above another by more than their rounding can make."""
-    return not gain_reaches(over, metric, 0.0)
+    if gain <= ROUNDING or gain < rule.min_gain - ROUNDING:
+        return "gain_below_minimum"
+    return None

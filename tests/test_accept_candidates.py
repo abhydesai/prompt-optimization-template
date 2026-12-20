@@ -9,6 +9,7 @@ from prompt_optimization.accept_candidates import (
     accept_candidates,
     winner_of,
 )
+from prompt_optimization.aggregate_metrics import cohen_kappa
 from prompt_optimization.run_settings import AcceptanceRule
 
 LONGEST = 100
@@ -67,7 +68,7 @@ def test_a_gain_of_exactly_the_minimum_is_enough(
 
 @pytest.mark.parametrize(
     ("hand_written", "proposal", "min_gain"),
-    [(0.6, 0.6999999999, 0.1), (-2000000000008.0, -2000000000000.0, 9.0)],
+    [(0.6, 0.69999, 0.1), (-5000000000000008.0, -5000000000000000.0, 10.0)],
 )
 def test_a_gain_just_below_the_minimum_is_not_enough(
     hand_written: float, proposal: float, min_gain: float
@@ -75,6 +76,26 @@ def test_a_gain_just_below_the_minimum_is_not_enough(
     assert outcome(
         scored("hand", hand_written), scored("a", proposal), min_gain=min_gain
     ) == ("hand", ["gain_below_minimum"])
+
+
+def kappa_of(passes_found: int, passes: int, fails_found: int, fails: int) -> float:
+    """Kappa as the library works it out, from how many of each label were right."""
+    return cohen_kappa(
+        [("pass", "pass")] * passes_found
+        + [("pass", "fail")] * (passes - passes_found)
+        + [("fail", "fail")] * fails_found
+        + [("fail", "pass")] * (fails - fails_found)
+    )
+
+
+def test_a_gain_in_kappa_of_exactly_the_minimum_is_enough() -> None:
+    # 21 and 22 of 40 right: 0.05 and 0.1, which come out 0.0499999... apart.
+    hand_written, proposal = kappa_of(10, 20, 11, 20), kappa_of(11, 20, 11, 20)
+
+    assert proposal - hand_written < 0.05
+    assert outcome(
+        scored("hand", hand_written), scored("a", proposal), min_gain=0.05
+    ) == ("a", ["accepted"])
 
 
 @pytest.mark.parametrize("metric", [0.3, 0.1 + 0.2, 0.2])

@@ -321,7 +321,7 @@ and is none when the outcome is not Evaluable.
   refuses ids of which some were measured before for that prompt in another call.
 - `scores_for_search` gives each example its score, and 0 to one that did not count.
 
-An example's cost adds up its attempts. One that brought no bill by the end of the read
+An example's cost adds up its attempts. One that brought no bill when its result is made
 stands at its worst case, also when a late reply then settles it on the meter, so the
 examples' costs can add up to more than the meter's spend.
 
@@ -434,7 +434,9 @@ def winner_of(decisions: Sequence[Decision]) -> str
 
 The hand-written prompt's decision is `hand_written`, kept when no proposal is accepted.
 A rounding error does not decide: a gain of 0.1 from 0.6 to 0.7 is enough for a `min_gain`
-of 0.1, though in floats it falls just below.
+of 0.1, though in floats it falls just below. Gains are compared with a tolerance of
+0.000000001, which suits metrics below about a million. Proposals are ranked by the metric
+itself.
 
 ```python
 Verdict = Literal["improved", "worse", "inconclusive", "no_rewrite_accepted"]
