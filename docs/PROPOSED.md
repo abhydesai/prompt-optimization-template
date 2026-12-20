@@ -23,9 +23,4 @@ fix or a change that someone raised and that may or may not be done.
 
 ## List
 
-### 2026-12-19: turn on private vulnerability reporting for the repo on GitHub
-
-- Why: `SECURITY.md` and the issue forms send reporters to it, and it is off. It is a
-  repo setting, so it waits for the maintainer:
-  `gh api -X PUT "repos/{owner}/{repo}/private-vulnerability-reporting"`, run in the
-  repo's folder. Then check that every file is ticked under Insights, Community standards.
+None.

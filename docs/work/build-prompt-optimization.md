@@ -126,8 +126,7 @@ None.
 
 ## Notes for the next session
 
-Step 0.1 set up the project, the checks, the hooks, CI and the community files. Private
-vulnerability reporting waits for the maintainer, as `docs/PROPOSED.md` says. Step 1.1
+Step 0.1 set up the project, the checks, the hooks, CI and the community files. Step 1.1
 added the pinned packages and the tests of what the library relies on in them.
 Step 1.2 reads the examples and makes, checks, marks and extends the splits. Step 1.3
 added the settings, the meter and the types of a model call in `swap_points.py`.
