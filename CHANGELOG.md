@@ -20,5 +20,7 @@ the same day adds a number, as in `2026-12-20.1`.
   case does not fit, and holds back what the final test can cost.
 - The built model call, through the OpenAI SDK to any endpoint in the OpenAI format, with
   its bill and worst case from the prices in the settings.
+- Three metrics over labels and outputs: Cohen's kappa, negative mean squared error and
+  the mean of a task's own score.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull
   request template.
