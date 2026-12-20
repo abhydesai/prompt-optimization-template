@@ -66,10 +66,14 @@ class _TrainAndDevAdapter(GEPAAdapter[str, _TrainingTrace, None]):
     def evaluate(
         self, batch: list[str], candidate: dict[str, str], capture_traces: bool = False
     ) -> EvaluationBatch[_TrainingTrace, None]:
-        """Score a prompt on training or dev examples, with 0 once the budget is spent."""
+        """Score a prompt on training or dev examples.
+
+        Once the budget is spent every score is 0, and so is each of a blank prompt, which
+        is what an empty reply of the rewriting model comes to. Neither sends a request.
+        """
         prompt = candidate[_INSTRUCTION]
         traces: list[_TrainingTrace] = []
-        if self._inputs.budget_was_refused():
+        if self._inputs.budget_was_refused() or not prompt.strip():
             scores = [0.0] * len(batch)
         else:
             self._note_a_proposal(prompt)
@@ -101,8 +105,7 @@ class _TrainAndDevAdapter(GEPAAdapter[str, _TrainingTrace, None]):
     def ask_for_a_rewrite(self, prompt: str | list[dict[str, Any]]) -> str:
         """Pass GEPA's request on, or give an empty text once the budget is spent.
 
-        GEPA sends a list only for images, which no record holds. It scores the empty
-        text next, which `evaluate` answers with zeros and does not note.
+        GEPA sends a list only for images, which no record holds.
         """
         if self._inputs.budget_was_refused():
             return ""

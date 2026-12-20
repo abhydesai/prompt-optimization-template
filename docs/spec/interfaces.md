@@ -391,6 +391,8 @@ floats only. A proposal the search wants the rule to consider is scored on all o
   rewrite is empty and every score is 0. A stop callback then ends the search. Nothing
   about the budget is raised into GEPA. The refusal is held for the whole search, since a
   smaller call could still fit after a larger one was refused.
+- A blank rewrite, such as an empty reply gives, scores 0 on every example. It is not
+  measured and is not a proposal.
 - An error of the rewriting model is not raised either. GEPA asks once more, then gives
   up that iteration and goes on, and the error is in its log.
 - Every parameter of `gepa.optimize` the adapter passes is passed by name. Merge is off,

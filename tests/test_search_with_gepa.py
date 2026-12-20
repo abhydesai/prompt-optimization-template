@@ -305,3 +305,12 @@ def test_the_same_inputs_give_the_same_proposals_and_nothing_is_printed(
     assert first == second
     assert runs[0].task_requests == runs[1].task_requests
     assert capsys.readouterr().out == ""
+
+
+def test_a_blank_rewrite_is_neither_measured_nor_a_proposal(tmp_path: Path) -> None:
+    run = Run(tmp_path, write_rewrite=lambda n: "" if n == 1 else f"Rewrite {n}")
+
+    outcome = search_with_gepa(run.inputs)
+
+    assert outcome.proposals[0] == Proposal("Rewrite 2", HAND_WRITTEN, 1)
+    assert all(request.instruction for request in run.task_requests)
