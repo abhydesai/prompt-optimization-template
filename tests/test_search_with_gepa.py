@@ -24,9 +24,11 @@ from prompt_optimization.swap_points import (
 )
 from prompt_optimization.task_definition import (
     Example,
+    ExampleResult,
     JsonValue,
     MetricDefinition,
     TaskDefinition,
+    Unreadable,
     feedback_from_label_and_comment,
 )
 
@@ -115,8 +117,8 @@ class Run:
         """Answer closer to the label of 1 with each rewrite, but worse on every third."""
         self.requests_after_a_refusal += self._was_refused()
         self.task_requests.append(request)
-        words = (request.instruction or "").split()
-        number = int(words[-1]) if words[-1].isdigit() else 0
+        last_word = (request.instruction or "").split(" ")[-1]
+        number = int(last_word) if last_word.isdigit() else 0
         return "0.0" if number % 3 == 2 else str(min(number, 40) / 50)
 
     def _rewrite(self, request: str) -> str | None:
@@ -220,13 +222,23 @@ def test_the_rewriting_model_sees_training_examples_and_nothing_of_dev(
     assert any(request.input_text.startswith("dev") for request in run.task_requests)
 
 
-def test_an_example_that_gepa_repeats_in_a_batch_is_shown_once(tmp_path: Path) -> None:
+def test_an_example_that_gepa_repeats_in_a_batch_is_written_up_and_shown_once(
+    tmp_path: Path,
+) -> None:
     """Seven training examples do not fill batches of three, so GEPA repeats some."""
-    run = Run(tmp_path)
+    written_up: list[str] = []
+
+    def write_feedback(example: Example, result: ExampleResult) -> str:
+        written_up.append(example.id)
+        return feedback_from_label_and_comment(example, result)
+
+    run = Run(tmp_path, task=replace(TASK, write_feedback=write_feedback))
 
     search_with_gepa(run.inputs)
 
     shown = [request.count("# Example ") for request in run.rewrite_requests]
+    # GEPA asks for the records of a batch for the prompt and again for its rewrite.
+    assert len(written_up) == 2 * sum(shown)
     assert min(shown) < 3
     for request in run.rewrite_requests:
         assert all(request.count(f"train input {n}\n") <= 1 for n in range(7))
@@ -314,3 +326,29 @@ def test_a_blank_rewrite_is_neither_measured_nor_a_proposal(tmp_path: Path) -> N
 
     assert outcome.proposals[0] == Proposal("Rewrite 2", HAND_WRITTEN, 1)
     assert all(request.instruction for request in run.task_requests)
+
+
+def test_a_blank_hand_written_prompt_is_measured_like_any_other(tmp_path: Path) -> None:
+    run = Run(tmp_path)
+    run.inputs = replace(run.inputs, hand_written_prompt="")
+
+    outcome = search_with_gepa(run.inputs)
+
+    measured = {r.input_text for r in run.task_requests if not r.instruction}
+    assert {f"dev input {n}" for n in range(SPLITS["dev"])} <= measured
+    assert "train input" in run.rewrite_requests[0]
+    assert outcome.proposals[0] == Proposal("Rewrite 1", "", 1)
+
+
+def test_an_empty_reply_is_not_shown_as_a_missing_one(tmp_path: Path) -> None:
+    class RunWithEmptyReplies(Run):
+        def _answer(self, request: ModelRequest) -> str:
+            return ""
+
+    task = replace(TASK, parse_output=lambda reply: Unreadable("empty"))
+    run = RunWithEmptyReplies(tmp_path, task=task)
+
+    search_with_gepa(run.inputs)
+
+    assert "The reply could not be read" in run.rewrite_requests[0]
+    assert "(no reply)" not in run.rewrite_requests[0]
