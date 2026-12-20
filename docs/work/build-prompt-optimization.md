@@ -59,7 +59,7 @@ checks passing, each pull request reviewed and merged.
       adapter and a function as the rewriting model returns candidates and stops at its
       evaluation cap, also when the adapter gives only fallback scores. Rule 46 for the
       parameters of that search; step 3.3 tests it on `search_with_gepa.py`.
-- [ ] 1.2 `task_definition.py`, `load_examples.py` and `split_examples.py`, with
+- [x] 1.2 `task_definition.py`, `load_examples.py` and `split_examples.py`, with
       `extend_splits`. Tests: a file with a missing label or a repeated id is refused,
       and a missing group becomes the id. Rules 1, 2, 3 and 4, and the mark of rule 30.
 - [ ] 1.3 `run_settings.py` and `meter_spend.py`: the settings, the meter with its lock
@@ -129,3 +129,4 @@ None.
 Step 0.1 set up the project, the checks, the hooks, CI and the community files. Private
 vulnerability reporting waits for the maintainer, as `docs/PROPOSED.md` says. Step 1.1
 added the pinned packages and the tests of what the library relies on in them.
+Step 1.2 reads the examples and makes, checks, marks and extends the splits.

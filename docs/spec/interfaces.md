@@ -8,7 +8,7 @@ nothing in `src/` imports from them.
 
 | File | What it holds |
 |---|---|
-| `task_definition.py` | `Example`, `Unreadable`, `MetricDefinition`, `TaskDefinition`, the built feedback function |
+| `task_definition.py` | `Example`, `Unreadable`, `ExampleResult`, `MetricDefinition`, `TaskDefinition`, the built feedback function |
 | `load_examples.py` | Labelled examples read from JSONL, and the file's SHA-256 |
 | `split_examples.py` | Splits made by group, saved, read back and checked; the mark that a test split was scored; new examples added to tested splits |
 | `run_settings.py` | Model settings, the acceptance rule, the budget, and their check before any model call |
@@ -51,6 +51,15 @@ class Example:
 class Unreadable:
     reason: str
 
+@dataclass(frozen=True)
+class ExampleResult:
+    example_id: str
+    state: str                       # the harness's response state, such as "Malformed"
+    raw_output: str | None
+    output: JsonValue | None         # set only when the state is Succeeded
+    score: float | None              # set only when the state is Succeeded
+    usd: float
+
 Pairs = Sequence[tuple[JsonValue, JsonValue]]          # (label, output), counted examples only
 
 @dataclass(frozen=True)
@@ -67,9 +76,9 @@ class TaskDefinition:                                                  # SWAP PO
     parse_output: Callable[[str], JsonValue | Unreadable]
     score_example: Callable[[JsonValue, JsonValue], float]   # (output, label); from 0 to 1
     metric: MetricDefinition
-    write_feedback: Callable[[Example, "ExampleResult"], str]
+    write_feedback: Callable[[Example, ExampleResult], str]
 
-def feedback_from_label_and_comment(example: Example, result: "ExampleResult") -> str
+def feedback_from_label_and_comment(example: Example, result: ExampleResult) -> str
 def load_examples(path: Path) -> tuple[Example, ...]    # refuses a missing field or a repeated id
 def sha256_of_file(path: Path) -> str
 ```
@@ -102,7 +111,8 @@ def split_examples_by_group(examples: Sequence[Example], fractions: SplitFractio
                             seed: int, examples_sha256: str) -> Splits
 def save_splits(splits: Splits, path: Path) -> None             # refuses to overwrite
 def load_splits(path: Path, examples: Sequence[Example], examples_sha256: str) -> Splits
-def mark_test_split_scored(splits_path: Path, run_id: str) -> None
+def read_splits(path: Path) -> Splits      # with no check, for extend_splits
+def mark_test_split_scored(splits_path: Path, run_id: str) -> None     # only one run can
 def extend_splits(splits: Splits, examples: Sequence[Example], fractions: SplitFractions,
                   seed: int, examples_sha256: str) -> Splits
 ```
@@ -113,12 +123,15 @@ function the developer calls once before the first run; each example's `run_exam
 calls it when the splits file does not exist.
 
 `extend_splits` is the way forward after a tested run, when new examples are labelled.
-It takes the tested splits and the examples file that now holds the new examples:
+It takes the tested splits, read with `read_splits`, and the examples file that now holds
+the new examples. The earlier examples must keep their group: the splits hold ids, so a
+changed group is not noticed.
 
 - Every earlier example keeps its place. The scored test split's examples move to train
   and dev, in the fractions' proportion, by group.
 - The new test split holds only groups that were in no earlier split. A new example of an
-  earlier group joins that group's split.
+  earlier group joins that group's split. New groups are shared out towards the
+  fractions of the whole file, so when few groups are new, the test split takes them.
 - It refuses splits whose test split was not scored, and leaves `test_scored_by` empty.
   The developer saves the result under a new path.
 
@@ -227,15 +240,6 @@ def stop_when_budget_cannot_cover(meter: Meter, worst_case_usd: float) -> StopCh
 ## Measurement
 
 ```python
-@dataclass(frozen=True)
-class ExampleResult:
-    example_id: str
-    state: str                       # the harness's response state, such as "Malformed"
-    raw_output: str | None
-    output: JsonValue | None         # set only when the state is Succeeded
-    score: float | None              # set only when the state is Succeeded
-    usd: float
-
 @dataclass(frozen=True)
 class Measurement:
     prompt_id: str

@@ -22,8 +22,8 @@ Update it in the same change that adds or replaces a choice.
 - **The OpenAI SDK:** the built model call, to any endpoint in the OpenAI format, as in
   the other templates of the set. Prices are given in the settings. Not litellm, which is
   a larger dependency than one call needs.
-- **httpx2's mock transport:** httpx2 is the HTTP client of the OpenAI SDK. It answers the OpenAI SDK's requests in tests, with no
-  network.
+- **httpx2's mock transport:** httpx2 is the HTTP client of the OpenAI SDK, and its mock
+  transport answers the SDK's requests in tests, with no network.
 - **scikit-learn:** `cohen_kappa_score`, the function a production team calls for kappa.
 - **numpy:** the group bootstrap of the paired difference on test. Not
   `scipy.stats.bootstrap`, which resamples rows, not groups of related examples.
