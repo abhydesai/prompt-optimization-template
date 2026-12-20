@@ -40,7 +40,7 @@ would attach. `docs/SPEC.md` says how it works.
 ## Run an example
 
 The examples need Python 3.12 or later and [uv](https://docs.astral.sh/uv/). Each one
-holds about 60 made-up examples with labels, and a hand-written prompt to improve:
+holds 60 made-up examples with labels, and a hand-written prompt to improve:
 
 | Example | What the prompt does | Metric |
 |---|---|---|
@@ -53,7 +53,8 @@ uv run python -m examples.pass_fail_judge.run_example
 ```
 
 Scripted models answer, so this needs no network once the packages are installed, and no
-key. The command prints the verdict and the path of the report. The report begins so:
+key. The command prints the verdict and the path of the report. From the top of the
+report:
 
 ```text
 **Improved**: the whole interval of the difference is above zero.
@@ -70,11 +71,12 @@ is 1, against 0.5714 for the hand-written prompt. The scripted models are writte
 one rewrite does better. The numbers show the form of a report, and say nothing about a
 real model.
 
-A run writes to `runs/<example>/`. A second run of the same example is refused, because
-its test split was scored. To start the example anew, delete that folder. With your own
-examples, add new ones with `extend_splits` in `split_examples.py`.
+A run writes to `runs/<example>/`. Once a run has tested a rewrite, a second run of the
+same example is refused, because its test split was scored. To start the example anew,
+delete that folder.
 
-To run an example with real models, copy `.env.example` to `.env`, fill it in, and run:
+To run an example with real models, copy `.env.example` to `.env` and fill it in. Delete
+`runs/pass_fail_judge/` if the scripted models ran first, and run:
 
 ```
 uv run --env-file .env python -m examples.pass_fail_judge.run_example
@@ -86,18 +88,33 @@ is at most 0.50 dollars for each of the two models, at the prices you give.
 
 ## Tune your own prompt
 
-Start a repo from this one, and copy the folder of the example nearest to your use. Then:
+Start a repo from this one, and copy the folder of the example nearest to your use to a
+new folder in `examples/`, here `my_prompt`. Then, in the copy:
 
-1. Write your labelled examples to a JSONL file, one per line, with an `id`, an `input`
-   and a `label`. Give examples that are related, such as several answers to one
-   question, the same `group`, so that they stay in one split. A `label_comment` says why
-   the label is what it is, and the rewriting model reads it for the training examples.
+1. Write your labelled examples to `examples.jsonl`, one per line, with an `id`, an
+   `input` and a `label`. The `input` is a JSON object, such as `{"message": "..."}`. Give
+   examples that are related, such as several answers to one question, the same `group`,
+   so that they stay in one split. A `label_comment` says why the label is what it is, and
+   the rewriting model reads it for the training examples.
 2. Put the prompt you use today in `hand_written_prompt.txt`.
 3. In `task.py`, say how an example becomes a request, how a reply is read, how one reply
-   is scored from 0 to 1, and which metric decides.
+   is scored from 0 to 1, and which metric decides. The metric has to be higher for a
+   better prompt: an error is given as its negative, as in `score_judge`.
 4. In `run_example.py`, set the smallest gain that is worth a change of prompt, and the
    budget. A run that could not pay for its final test is refused before any call.
-5. Run it, read `report.md`, and decide. `proposed_prompt.txt` holds the prompt.
+5. Run it with the models in `.env`. The scripted models know only the made-up examples.
+
+   ```
+   uv run --env-file .env python -m examples.my_prompt.run_example
+   ```
+
+6. Read `report.md` in the run's folder, and decide. `proposed_prompt.txt` beside it holds
+   the prompt.
+
+For another run after a tested one, label new examples and add them to `examples.jsonl`.
+Make the next splits from the old ones with `read_splits` and `extend_splits` in
+`split_examples.py`, move the old `splits.json` away, and save the new splits in its place
+with `save_splits`.
 
 A small test split often ends as inconclusive. `topic_classification` shows one: accuracy
 rises on 18 test examples in 6 groups, and the interval of the difference still holds

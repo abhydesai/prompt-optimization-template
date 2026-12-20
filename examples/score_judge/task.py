@@ -30,7 +30,7 @@ def parse_score(reply: str) -> JsonValue | Unreadable:
     A reply in another form is unreadable, and is not searched for a score.
     """
     return _SCORES.get(
-        reply.strip().strip("*\"'").removesuffix("."),
+        reply.strip().lstrip("*\"'").rstrip(".*\"'"),
         Unreadable("the reply is not a whole number from 1 to 5"),
     )
 
