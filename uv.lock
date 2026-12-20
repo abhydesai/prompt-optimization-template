@@ -475,7 +475,7 @@ wheels = [
 
 [[package]]
 name = "prompt-optimization-template"
-version = "0.0.0"
+version = "2026.12.20"
 source = { editable = "." }
 dependencies = [
     { name = "eval-harness-template" },

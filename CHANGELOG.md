@@ -8,6 +8,12 @@ the same day adds a number, as in `2026-12-20.1`.
 
 ## Unreleased
 
+Nothing yet.
+
+## 2026-12-20
+
+The first version.
+
 - The Python package `prompt_optimization` and the checks it is built under: ruff, ty,
   gitleaks and pytest, in a commit hook and in CI.
 - The packages the library is built on: `gepa` at 0.1.4, the evaluation harness at its
