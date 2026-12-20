@@ -392,15 +392,16 @@ floats only. A proposal the search wants the rule to consider is scored on all o
 ## Acceptance, test, record, entry point
 
 ```python
-ReasonCode = Literal["hand_written", "accepted", "gain_below_minimum", "below_winner",
-                     "too_long", "search_dropped", "not_measured", "no_baseline"]
+WhyNoMetric = Literal["search_dropped", "not_measured"]
+ReasonCode = WhyNoMetric | Literal["hand_written", "accepted", "gain_below_minimum",
+                                   "below_winner", "too_long", "no_baseline"]
 
 @dataclass(frozen=True)
 class DevScore:
     prompt_id: str
     prompt_chars: int
     metric: float | None
-    why_no_metric: Literal["search_dropped", "not_measured"] | None
+    why_no_metric: WhyNoMetric | None
 
 @dataclass(frozen=True)
 class Decision:
@@ -408,7 +409,7 @@ class Decision:
     kept: bool
     reason: ReasonCode
     compared_with: str | None            # the hand-written prompt's id; none for itself
-    gain: float | None                   # over the hand-written prompt
+    gain: float | None                   # over the hand-written prompt, to 12 decimals
 
 def accept_candidates(hand_written: DevScore, proposals: Sequence[DevScore],
                       rule: AcceptanceRule, max_prompt_chars: int) -> tuple[Decision, ...]
@@ -428,6 +429,8 @@ def winner_of(decisions: Sequence[Decision]) -> str
 | `accepted` | The winner |
 
 The hand-written prompt's decision is `hand_written`, kept when no proposal is accepted.
+A gain is rounded to 12 decimals, so a rounding error does not decide: 0.7 less 0.6 is a
+gain of 0.1.
 
 ```python
 Verdict = Literal["improved", "worse", "inconclusive", "no_rewrite_accepted"]

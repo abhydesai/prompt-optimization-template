@@ -83,7 +83,7 @@ checks passing, each pull request reviewed and merged.
 
 ### Stage 3: The search, the rule and the test
 
-- [ ] 3.1 `accept_candidates.py`. Rules 8, 9, 10, 11 and 13.
+- [x] 3.1 `accept_candidates.py`. Rules 8, 9, 10, 11 and 13.
 - [ ] 3.2 `compare_on_test.py`. Tests: a made-up case with a large real difference gives
       `improved`, one with a small difference and few groups gives `inconclusive`, and
       one where an example counts for only one prompt leaves it out of the difference.
@@ -133,6 +133,7 @@ Step 1.2 reads the examples and makes, checks, marks and extends the splits. Ste
 added the settings, the meter and the types of a model call in `swap_points.py`.
 Step 2.1 added the built model call and `examples/scripted_models.py`. Step 2.2 added the
 metrics, and step 2.3 the measuring of a prompt through the harness.
+Step 3.1 added the acceptance rule.
 
 - For step 3.3: `SearchInputs` needs `Measurement` from `measure_prompt.py`, which
   imports `ModelCall` from `swap_points.py`. Avoid the import cycle.
