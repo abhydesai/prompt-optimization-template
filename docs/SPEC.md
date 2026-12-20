@@ -44,9 +44,10 @@ A run has six steps.
    splits do not match the examples file, if a group of related examples sits in two
    splits, if the test split was already scored, if the test split has fewer groups than
    the settings ask for, if the hand-written prompt is longer than the longest prompt the
-   run accepts, if the run folder holds a record, or if the budget cannot cover the
-   held-back test share and one dev measurement of the hand-written prompt. The settings,
-   the rule and the budget are written to `run.json` before any model call.
+   run accepts, if the run folder holds `run.json` or `record.json`, or if the budget
+   cannot cover the held-back test share and one dev measurement of the hand-written
+   prompt. The settings, the rule and the budget are written to `run.json` before any
+   model call.
 2. **Baseline.** The hand-written prompt is measured on dev.
 3. **Search.** GEPA proposes rewrites. Its rewriting model reads records built from
    training examples only. GEPA chooses which candidate to rewrite next by dev scores,

@@ -143,7 +143,9 @@ def extend_splits(
 
     sizes = _group_sizes(examples)
     earlier = _split_of_each_group(splits, examples)
-    tested = {group: sizes[group] for group, name in earlier.items() if name == "test"}
+    # Weighed without their new examples, so that the tested ones move in proportion.
+    tested_ids = set(splits.test)
+    tested = _group_sizes([example for example in examples if example.id in tested_ids])
     train_share = fractions.train / (fractions.train + fractions.dev)
     moved = sum(tested.values())
     split_of_group = earlier | _share_out(
