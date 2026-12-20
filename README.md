@@ -57,7 +57,8 @@ calls in parallel, is listed with where each would attach in the
 ## Run the checks
 
 The checks need [uv](https://docs.astral.sh/uv/), Node and
-[gitleaks](https://github.com/gitleaks/gitleaks).
+[gitleaks](https://github.com/gitleaks/gitleaks). The hooks for a coding agent in
+`.claude/settings.json` also need [jq](https://jqlang.org/).
 
 ```
 uv sync

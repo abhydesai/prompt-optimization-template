@@ -5,12 +5,16 @@ pre-commit:
   piped: true
   commands:
     1_format:
-      glob: "*.py"
-      run: uv run ruff format {staged_files} && uv run ruff check --fix {staged_files}
+      glob: "*.{py,md}" # ruff also formats the Python blocks of Markdown files
+      run: uv run ruff format {staged_files}
       stage_fixed: true
-    2_lint:
+    2_fix:
+      glob: "*.py"
+      run: uv run ruff check --fix {staged_files}
+      stage_fixed: true
+    3_lint:
       run: npm run --silent lint
-    3_types:
+    4_types:
       run: npm run --silent types
-    4_secrets:
+    5_secrets:
       run: gitleaks git --pre-commit --staged --no-banner
