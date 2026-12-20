@@ -5,7 +5,13 @@ description = "A template for tuning one prompt against labelled examples."
 requires-python = ">=3.12"
 readme = "README.md"
 license = "MIT"
-dependencies = []
+dependencies = [
+    "eval-harness-template",
+    "gepa==0.1.4",
+    "numpy>=2.5.5",
+    "openai>=3.74.1",
+    "scikit-learn>=1.10.0",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -42,3 +48,6 @@ testpaths = ["tests"]
 # whose name starts with "Test", such as `TestComparison`.
 python_classes = []
 addopts = "--disable-socket --cov=prompt_optimization --cov-report=term-missing --cov-fail-under=80"
+
+[tool.uv.sources]
+eval-harness-template = { git = "https://github.com/abhydesai/eval-harness-template", tag = "2026-12-19" }
