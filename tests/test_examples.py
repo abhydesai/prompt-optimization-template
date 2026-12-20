@@ -111,6 +111,7 @@ def test_a_training_split_with_one_label_cannot_weigh_the_score() -> None:
         (score.parse_score, "4.", 4),
         (score.parse_score, "6", None),
         (score.parse_score, "3.5", None),
+        (score.parse_score, ".5", None),
         (topic.parse_topic, " Billing.", "billing"),
         (topic.parse_topic, "", None),
     ],

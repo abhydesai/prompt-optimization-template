@@ -37,6 +37,72 @@ would attach. `docs/SPEC.md` says how it works.
 
 ![One run: the steps, the harness, GEPA and the two models](docs/images/architecture.svg)
 
+## Run an example
+
+The examples need Python 3.12 or later and [uv](https://docs.astral.sh/uv/). Each one
+holds about 60 made-up examples with labels, and a hand-written prompt to improve:
+
+| Example | What the prompt does | Metric |
+|---|---|---|
+| `pass_fail_judge` | Decides whether a support answer can be sent to a customer | Cohen's kappa with the reviewers |
+| `score_judge` | Scores a product description from 1 to 5 | Mean squared error against the reviewers' scores |
+| `topic_classification` | Names the topic of a customer's message | Accuracy |
+
+```
+uv run python -m examples.pass_fail_judge.run_example
+```
+
+Scripted models answer, so this needs no network once the packages are installed, and no
+key. The command prints the verdict and the path of the report. The report begins so:
+
+```text
+**Improved**: the whole interval of the difference is above zero.
+
+| On the test split | Hand-written prompt | Proposed prompt |
+| --- | --- | --- |
+| kappa | 0.5714 | 1 |
+| Completeness | 100.0% | 100.0% |
+| Examples that do not count | 0 | 0 |
+```
+
+On the test split the proposed prompt agrees with the reviewers on every answer: its kappa
+is 1, against 0.5714 for the hand-written prompt. The scripted models are written so that
+one rewrite does better. The numbers show the form of a report, and say nothing about a
+real model.
+
+A run writes to `runs/<example>/`. A second run of the same example is refused, because
+its test split was scored. To start the example anew, delete that folder. With your own
+examples, add new ones with `extend_splits` in `split_examples.py`.
+
+To run an example with real models, copy `.env.example` to `.env`, fill it in, and run:
+
+```
+uv run --env-file .env python -m examples.pass_fail_judge.run_example
+```
+
+The examples use real models whenever `OPENAI_BASE_URL` is set, also in the shell. The
+command prints which model answered. The calls are paid. The budget in `run_example.py` is at most 0.50 dollars for each of
+the two models, at the prices you give.
+
+## Tune your own prompt
+
+Start a repo from this one, and copy the folder of the example nearest to your use. Then:
+
+1. Write your labelled examples to a JSONL file, one per line, with an `id`, an `input`
+   and a `label`. Give examples that are related, such as several answers to one
+   question, the same `group`, so that they stay in one split. A `label_comment` says why
+   the label is what it is, and the rewriting model reads it for the training examples.
+2. Put the prompt you use today in `hand_written_prompt.txt`.
+3. In `task.py`, say how an example becomes a request, how a reply is read, how one reply
+   is scored from 0 to 1, and which metric decides.
+4. In `run_example.py`, set the smallest gain that is worth a change of prompt, and the
+   budget. A run that could not pay for its final test is refused before any call.
+5. Run it, read `report.md`, and decide. `proposed_prompt.txt` holds the prompt.
+
+A small test split often ends as inconclusive. `topic_classification` shows one: accuracy
+rises on 18 test examples in 6 groups, and the interval of the difference still holds
+zero.
+
 ## Swap points
 
 A swap point is a part with one built choice that someone starting from the template is
@@ -80,6 +146,7 @@ that formats and checks each commit.
 | `docs/TECH_STACK.md` | The main technology choices |
 | `docs/DECISIONS.md` | What was decided, and what was not built |
 | `docs/work/` | The work in progress |
+| `examples/` | The three examples |
 | `AGENTS.md` | The instructions a coding agent follows in this repo |
 | `CHANGELOG.md` | What changed in each version |
 
