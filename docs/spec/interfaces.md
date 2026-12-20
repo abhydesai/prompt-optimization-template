@@ -199,7 +199,7 @@ SDK to any endpoint in the OpenAI format. The SDK reads `OPENAI_BASE_URL` and
 in `ModelSettings`. The worst case is the request's UTF-8 bytes plus a fixed overhead per
 message, as input tokens, and `max_output_tokens`, as output tokens, at the same prices:
 a token is at least one byte. A test passes a client whose `http_client` answers from
-`httpx.MockTransport`.
+`httpx2.MockTransport`.
 
 **The meter.**
 

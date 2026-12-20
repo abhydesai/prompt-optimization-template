@@ -70,7 +70,7 @@ checks passing, each pull request reviewed and merged.
 ### Stage 2: Measuring a prompt
 
 - [ ] 2.1 `swap_points.py` and `call_model_with_openai.py`, and the scripted models of
-      the examples. Tests: with a client answered by `httpx.MockTransport`, the reply's
+      the examples. Tests: with a client answered by `httpx2.MockTransport`, the reply's
       text, bill and model version are carried through, and the worst case is not below
       the bill. Rule 23 for the built call.
 - [ ] 2.2 `aggregate_metrics.py`. Tests: kappa against hand-worked cases, including

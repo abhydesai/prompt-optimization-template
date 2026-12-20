@@ -90,7 +90,10 @@ def test_a_search_keeps_better_rewrites_and_names_the_parent_of_each(
     assert len(lengths) > 1
     assert lengths == sorted(set(lengths))
     assert result.parents[0] == [None]
-    assert all(len(parents) == 1 for parents in result.parents)
+    assert len(result.parents) == len(lengths)
+    for index, parents in enumerate(result.parents[1:], start=1):
+        (parent,) = parents
+        assert parent is not None and parent < index
 
 
 def test_a_search_with_only_fallback_scores_keeps_no_rewrite(tmp_path: Path) -> None:

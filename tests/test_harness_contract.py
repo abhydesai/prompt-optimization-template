@@ -76,12 +76,16 @@ def test_a_read_counts_readable_replies_and_leaves_out_the_failures() -> None:
 
 
 def test_a_malformed_response_is_retried_and_the_last_attempt_counts() -> None:
-    replies = iter(["one", "1", "2", "3", "4"])
+    sent: list[str] = []
 
-    report = read_of_numbers(lambda case: next(replies), retries=1)
+    def system(case: Case) -> object:
+        sent.append(case.id)
+        return "one" if sent == ["first"] else "1"
+
+    report = read_of_numbers(system, retries=1)
 
     assert set(states_by_case(report).values()) == {ResponseState.SUCCEEDED}
-    assert next(replies, None) is None
+    assert sent == ["first", *CASE_IDS]
 
 
 def test_cases_after_a_stop_are_not_reached_and_leave_the_metric_with_no_number() -> None:
