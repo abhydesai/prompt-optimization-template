@@ -5,7 +5,7 @@ import math
 import os
 import random
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Literal
@@ -47,7 +47,7 @@ def split_examples_by_group(
     seed: int,
     examples_sha256: str,
 ) -> Splits:
-    """Put each group in one split, as near the fractions as whole groups allow."""
+    """Put each group in one split, so that the splits come near the fractions."""
     wanted: dict[SplitName, float] = {
         "train": fractions.train * len(examples),
         "dev": fractions.dev * len(examples),
@@ -70,7 +70,7 @@ def load_splits(path: Path, examples: Sequence[Example], examples_sha256: str) -
     group is out of place. It does not try to cover every way JSON can be wrong: a file
     that does not hold the fields of `Splits` ends in the error Python raises for it.
     """
-    splits = _read(path)
+    splits = read_splits(path)
     _refuse_ids_that_differ(splits, examples)
     _refuse_a_group_in_two_splits(splits, examples)
     if splits.examples_sha256 != examples_sha256:
@@ -80,15 +80,44 @@ def load_splits(path: Path, examples: Sequence[Example], examples_sha256: str) -
     return splits
 
 
+def read_splits(path: Path) -> Splits:
+    """Read saved splits with no check, to give them to `extend_splits`.
+
+    `load_splits` is for a run. It refuses tested splits once the examples file holds new
+    examples.
+    """
+    fields = json.loads(path.read_text(encoding="utf-8"))
+    ids = {name: tuple(fields[name]) for name in ("train", "dev", "test")}
+    return Splits(**(fields | ids))
+
+
 def mark_test_split_scored(splits_path: Path, run_id: str) -> None:
-    """Write in the splits file which run scored its test split. It is done once."""
-    splits = _read(splits_path)
-    if splits.test_scored_by is not None:
-        raise ValueError(f"the test split was scored by run {splits.test_scored_by}")
-    # Written beside the file and moved over it, so that a crash leaves a whole file.
-    written = splits_path.with_name(f"{splits_path.name}.tmp")
-    written.write_text(_as_json(replace(splits, test_scored_by=run_id)), encoding="utf-8")
-    os.replace(written, splits_path)
+    """Write in the splits file which run scored its test split. Only one run can.
+
+    The new text goes into a claim file that only one run can create, and which then
+    takes the place of the splits file. So two runs at once cannot both make the mark,
+    and a crash leaves the splits file whole.
+    """
+    claim = splits_path.with_name(f"{splits_path.name}.claim")
+    try:
+        file = claim.open("x", encoding="utf-8")
+    except FileExistsError as error:
+        raise ValueError(
+            f"another run is marking {splits_path.name}; if none is running, "
+            f"delete {claim.name}"
+        ) from error
+    try:
+        with file:
+            splits = read_splits(splits_path)
+            if splits.test_scored_by is not None:
+                raise ValueError(
+                    f"the test split was scored by run {splits.test_scored_by}"
+                )
+            file.write(_as_json(replace(splits, test_scored_by=run_id)))
+        os.replace(claim, splits_path)
+    except BaseException:
+        claim.unlink(missing_ok=True)
+        raise
 
 
 def extend_splits(
@@ -101,7 +130,8 @@ def extend_splits(
     """Make the next splits after a tested run, with a test split of new groups only.
 
     `examples` holds the earlier examples and the new ones. The earlier ones keep their
-    split, apart from the scored test split's, which move to train and dev.
+    split, apart from the scored test split's, which move to train and dev. They must
+    also keep their group: the splits hold ids, so a changed group is not noticed.
     """
     if splits.test_scored_by is None:
         raise ValueError("the test split was not scored, so it can still be used")
@@ -117,7 +147,10 @@ def extend_splits(
     train_share = fractions.train / (fractions.train + fractions.dev)
     moved = sum(tested.values())
     split_of_group = earlier | _share_out(
-        tested, {"train": train_share * moved, "dev": (1 - train_share) * moved}, seed
+        tested,
+        {"train": train_share * moved, "dev": (1 - train_share) * moved},
+        seed,
+        ("train", "dev"),
     )
 
     held: Counter[SplitName] = Counter()
@@ -129,14 +162,20 @@ def extend_splits(
         "dev": fractions.dev * len(examples) - held["dev"],
         "test": fractions.test * len(examples),
     }
-    split_of_group |= _share_out(new, still_wanted, seed)
+    split_of_group |= _share_out(new, still_wanted, seed, ("train", "dev"))
     return _splits_from(examples, split_of_group, seed, examples_sha256)
 
 
 def _share_out(
-    group_sizes: Mapping[str, int], wanted: Mapping[SplitName, float], seed: int
+    group_sizes: Mapping[str, int],
+    wanted: Mapping[SplitName, float],
+    seed: int,
+    already_filled: Collection[SplitName] = (),
 ) -> dict[str, SplitName]:
-    """Give each group, in a seeded order, to the split that is furthest below."""
+    """Give each group, in a seeded order, to the split that is furthest below.
+
+    A split left empty then takes the smallest group another split can spare.
+    """
     groups = sorted(group_sizes)
     random.Random(seed).shuffle(groups)
     still_wanted = dict(wanted)
@@ -145,6 +184,18 @@ def _share_out(
         name = max(still_wanted, key=lambda split: still_wanted[split])
         split_of_group[group] = name
         still_wanted[name] -= group_sizes[group]
+
+    for empty in wanted:
+        held = Counter(split_of_group.values())
+        if held[empty] or empty in already_filled:
+            continue
+        to_spare = [
+            group
+            for group, name in split_of_group.items()
+            if held[name] > 1 or name in already_filled
+        ]
+        if to_spare:
+            split_of_group[min(to_spare, key=lambda group: group_sizes[group])] = empty
     return split_of_group
 
 
@@ -221,12 +272,6 @@ def _some(names: Sequence[str]) -> str:
     """Name the first few, so that a message stays short."""
     more = f" and {len(names) - 3} more" if len(names) > 3 else ""
     return ", ".join(names[:3]) + more
-
-
-def _read(path: Path) -> Splits:
-    fields = json.loads(path.read_text(encoding="utf-8"))
-    ids = {name: tuple(fields[name]) for name in ("train", "dev", "test")}
-    return Splits(**(fields | ids))
 
 
 def _as_json(splits: Splits) -> str:

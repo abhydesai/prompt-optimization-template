@@ -111,7 +111,8 @@ def split_examples_by_group(examples: Sequence[Example], fractions: SplitFractio
                             seed: int, examples_sha256: str) -> Splits
 def save_splits(splits: Splits, path: Path) -> None             # refuses to overwrite
 def load_splits(path: Path, examples: Sequence[Example], examples_sha256: str) -> Splits
-def mark_test_split_scored(splits_path: Path, run_id: str) -> None
+def read_splits(path: Path) -> Splits      # with no check, for extend_splits
+def mark_test_split_scored(splits_path: Path, run_id: str) -> None     # only one run can
 def extend_splits(splits: Splits, examples: Sequence[Example], fractions: SplitFractions,
                   seed: int, examples_sha256: str) -> Splits
 ```
@@ -122,7 +123,9 @@ function the developer calls once before the first run; each example's `run_exam
 calls it when the splits file does not exist.
 
 `extend_splits` is the way forward after a tested run, when new examples are labelled.
-It takes the tested splits and the examples file that now holds the new examples:
+It takes the tested splits, read with `read_splits`, and the examples file that now holds
+the new examples. The earlier examples must keep their group: the splits hold ids, so a
+changed group is not noticed.
 
 - Every earlier example keeps its place. The scored test split's examples move to train
   and dev, in the fractions' proportion, by group.
