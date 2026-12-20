@@ -44,7 +44,7 @@ A run has six steps.
    splits do not match the examples file, if a group of related examples sits in two
    splits, if the test split was already scored, if the test split has fewer groups than
    the settings ask for, if the hand-written prompt is longer than the longest prompt the
-   run accepts, if the run folder holds `run.json` or `record.json`, or if the budget
+   run accepts, if the run folder holds a file that a run writes, or if the budget
    cannot cover the held-back test share and one dev measurement of the hand-written
    prompt. The settings, the rule and the budget are written to `run.json` before any
    model call.

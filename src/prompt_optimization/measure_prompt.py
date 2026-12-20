@@ -50,6 +50,7 @@ from prompt_optimization.task_definition import (
 
 _RESPONSE = "output"
 _ONE_RUN = 1
+NOT_REACHED = ResponseState.NOT_REACHED.value  # the budget kept it from being sent
 
 
 @dataclass(frozen=True)

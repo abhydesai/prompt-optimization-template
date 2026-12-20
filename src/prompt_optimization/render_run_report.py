@@ -11,7 +11,7 @@ from prompt_optimization.task_definition import MetricDefinition, TaskDefinition
 _NONE = "none"
 _REASONS: dict[ReasonCode, str] = {
     "hand_written": "the prompt the run started from",
-    "accepted": "accepted: the largest gain on dev",
+    "accepted": "accepted: the largest gain on dev of those that may win",
     "gain_below_minimum": "the gain on dev is below the smallest gain, or not above zero",
     "below_winner": "another rewrite has a larger gain on dev, or the same and came first",
     "too_long": "longer than the longest prompt the run accepts",
@@ -44,6 +44,12 @@ def _verdict_and_test(record: RunRecord, metric: MetricDefinition) -> list[str]:
         f"**{test.verdict.replace('_', ' ').capitalize()}**: {test.reason}.",
     ]
     if test.verdict == "no_rewrite_accepted":
+        if record.candidates[0].dev_metric is None:
+            sections.append(
+                "The hand-written prompt has no metric on dev, so there was nothing to "
+                "compare a rewrite with. `measurements.jsonl` holds why its examples do "
+                "not count."
+            )
         return [
             *sections,
             f"The smallest gain set before the run: {_number(record.min_gain)}.",
@@ -149,6 +155,13 @@ def _candidate_row(candidate: CandidateRecord, metric: MetricDefinition) -> list
 
 
 def _spend(record: RunRecord) -> list[str]:
+    search_ended = f"How the search ended: {record.search_ended.replace('_', ' ')}."
+    if record.rewrite_calls_failed:
+        search_ended += (
+            f" Of the {record.rewrite_model_spent.calls} calls to the rewriting model, "
+            f"{record.rewrite_calls_failed} ended in an error; the search's log is in "
+            "`search/`."
+        )
     return [
         "## The models and the spend",
         _table(
@@ -166,7 +179,7 @@ def _spend(record: RunRecord) -> list[str]:
                 record.rewrite_model_spent,
             ),
         ),
-        f"How the search ended: {record.search_ended.replace('_', ' ')}.",
+        search_ended,
     ]
 
 
@@ -197,22 +210,23 @@ def _shown(value: float | None, metric: MetricDefinition) -> str:
 
 
 def _signed(value: float | None) -> str:
-    return _NONE if value is None else _digits(value, sign="+")
+    return _NONE if value is None else _digits(value, "+", 6)
 
 
 def _number(value: float) -> str:
-    return _digits(value, sign="")
+    return _digits(value, "", 4)
 
 
-def _digits(value: float, sign: str) -> str:
+def _digits(value: float, sign: str, digits: int) -> str:
     """Write a number, as zero if the run reads it as zero.
 
-    Four digits suit a metric near 1. A large one keeps a decimal, so that two that differ
-    by a few units do not look the same.
+    A metric gets four digits. A difference gets six, so that a gain just short of the
+    smallest one does not look equal to it. A large number keeps a decimal, so that two
+    that differ by a few units do not look the same.
     """
     if abs(value) <= ROUNDING:
         value = 0.0
-    return f"{value:{sign}.4g}" if abs(value) < 1000 else f"{value:{sign}.1f}"
+    return f"{value:{sign}.{digits}g}" if abs(value) < 1000 else f"{value:{sign}.1f}"
 
 
 def _share(value: float | None) -> str:

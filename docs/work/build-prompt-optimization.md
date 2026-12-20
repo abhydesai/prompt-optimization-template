@@ -98,7 +98,7 @@ checks passing, each pull request reviewed and merged.
 - [x] 4.1 `run_record.py` and `render_run_report.py`. Tests: the report holds the
       verdict before the prompt, both test metrics as shown with their completeness,
       the interval and the smallest gain. Rules 36, 37, 38 and 39.
-- [ ] 4.2 `optimize_prompt.py`: the six steps of a run and `run.json`. Tests: full runs
+- [x] 4.2 `optimize_prompt.py`: the six steps of a run and `run.json`. Tests: full runs
       with scripted models end in each verdict, and one ends mid-search for lack of
       budget. Rules 12, 21, 26, 27, 28, 29, 30, 35 and 40.
 
@@ -134,13 +134,9 @@ added the settings, the meter and the types of a model call in `swap_points.py`.
 Step 2.1 added the built model call and `examples/scripted_models.py`. Step 2.2 added the
 metrics, and step 2.3 the measuring of a prompt through the harness.
 Step 3.1 added the acceptance rule, step 3.2 the comparison on test, and step 3.3 the
-search. Step 4.1 added the record of a run and its report.
+search. Step 4.1 added the record of a run and its report, and step 4.2
+the run itself.
 
-- For step 4.2: `score_on_dev` always measures the whole dev split, and then gives the
-  scores of the ids it was asked for.
-- For step 4.2: `SearchInputs.budget_was_refused` is whether either meter's `has_refused`
-  is true. `rewrite` reserves on the rewriting model's meter and gives none when refused.
-  An error of the rewriting model is only in GEPA's log, so a run in which every rewrite
-  failed looks like one that found nothing. The run should say so.
-- For step 4.2: rules 36, 37 and 39 hold for a whole run, so its tests check them. Step
-  4.1 tests the record and the report on records written by hand.
+- For step 5.1: `tests/test_optimize_prompt.py` shows a whole run on scripted models.
+- With a budget that covers no more than the test and one dev measurement, the search ends
+  as `search_completed` before it asks for a rewrite.

@@ -15,6 +15,18 @@ from prompt_optimization.task_definition import Example, TaskDefinition
 # prompt made of it has a worst case no lower than any other of at most its length.
 _WIDEST_CHARACTER = "\U0010ffff"
 
+# What a run writes to its folder. One that is there already would stop the run at the
+# end, with the budget spent and the test split scored.
+_WRITTEN_BY_A_RUN = (
+    "run.json",
+    "measurements.jsonl",
+    "search",
+    "reads",
+    "record.json",
+    "proposed_prompt.txt",
+    "report.md",
+)
+
 
 @dataclass(frozen=True)
 class ModelSettings:
@@ -58,7 +70,7 @@ class RunSettings:
     rewrite_model: ModelSettings
     rule: AcceptanceRule
     budget: Budget
-    call_time_out_seconds: float
+    call_time_out_seconds: float  # for the task model; the rewriting one sets its own
     completeness_floor: float  # from 0 to 1: the share of examples that must count
     min_test_groups: int  # 2 or more
     max_prompt_chars: int  # the longest prompt the run accepts
@@ -103,7 +115,7 @@ def check_settings_before_run(
             f"the hand-written prompt has {len(hand_written_prompt)} characters, "
             f"and max_prompt_chars is {settings.max_prompt_chars}"
         )
-    for name in ("run.json", "record.json"):
+    for name in _WRITTEN_BY_A_RUN:
         if (run_dir / name).exists():
             raise SettingsError(f"{run_dir} holds {name} of an earlier run")
 

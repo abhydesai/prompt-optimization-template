@@ -104,7 +104,7 @@ def test_a_hand_written_prompt_longer_than_the_longest_accepted_is_refused(
         check(tmp_path, prompt="x" * 21)
 
 
-@pytest.mark.parametrize("name", ["run.json", "record.json"])
+@pytest.mark.parametrize("name", ["run.json", "record.json", "report.md", "reads"])
 def test_a_folder_that_holds_an_earlier_run_is_refused(tmp_path: Path, name: str) -> None:
     (tmp_path / name).touch()
 

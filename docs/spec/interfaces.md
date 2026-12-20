@@ -194,7 +194,7 @@ class RunSettings:
     rewrite_model: ModelSettings
     rule: AcceptanceRule
     budget: Budget
-    call_time_out_seconds: float
+    call_time_out_seconds: float     # for the task model; the rewriting one sets its own
     completeness_floor: float        # from 0 to 1: the share of examples that must count
     min_test_groups: int             # 2 or more
     max_prompt_chars: int            # the longest prompt the run accepts
@@ -348,7 +348,7 @@ class SearchInputs:
     task: TaskDefinition
     train: tuple[Example, ...]
     dev_ids: tuple[str, ...]
-    measure_on_train: Callable[[str, Sequence[str]], Measurement]   # measure_batch
+    measure_on_train: Callable[[str, Sequence[str]], Measurement]   # measure_batch, for training ids only
     score_on_dev: Callable[[str, Sequence[str]], tuple[float, ...]] # from measure_split
     rewrite: Callable[[str], str | None] # metered by the entry point; none when refused
     budget_was_refused: Callable[[], bool]   # true once either meter has refused a call
@@ -520,6 +520,7 @@ class RunRecord:
     search_ended: str
     task_model_spent: ModelBudget
     rewrite_model_spent: ModelBudget
+    rewrite_calls_failed: int            # that ended in an error
     task_model_name: str
     rewrite_model_name: str
     task_model_versions: tuple[str, ...]
@@ -543,6 +544,22 @@ def optimize_prompt(task: TaskDefinition, hand_written_prompt: str, examples_pat
                     run_dir: Path, search: Search = search_with_gepa) -> OptimizationResult
 ```
 
+The name of the run's folder is the run's id, so the same run in another place gives the
+same record. A search gives each prompt once among its proposals, and gives every prompt
+it had measured.
+
+In a candidate's record:
+
+- The train score is the mean of the scores the search received, 0 for an example that
+  does not count. Examples that were not reached are left out.
+- `task_calls` and `task_usd` hold every attempt of the prompt, on all splits. A call that
+  brought no bill stands at its worst case, as on the meter.
+- `rewrite_usd` is the cost of the rewriting calls made since the prompt before it was
+  first measured. A call that failed or gave no new prompt is put to the next prompt. Those
+  after the last one are in the run's spend only.
+
+When calls to the rewriting model ended in an error, the report says how many.
+
 `TestComparison` starts with "Test"; pytest's collection is set so it does not pick it
 up.
 
@@ -560,11 +577,11 @@ final test are fixed.
 
 ## The files a run writes
 
-All in the run folder, which must hold no `run.json` or `record.json` when the run starts.
+All in the run folder, which must hold none of them when the run starts.
 
 | File | When | What it holds |
 |---|---|---|
-| `run.json` | Before the first model call | The settings, the rule, the budget, the seeds, the pinned versions, the SHA-256 of the examples and splits files |
+| `run.json` | Before the first model call | The run's id, the task's name, the settings, the rule, the budget, the seeds, the pinned versions, the SHA-256 of the examples and splits files |
 | `measurements.jsonl` | At the end of each read | One line per prompt and example: the prompt id, the split, the example id, the state, the problem if it does not count (the parser's reason or the error), the raw output, the score, the cost |
 | `search/gepa_log.txt` | During the search | GEPA's log, which holds each rewrite and any error of the rewriting model |
 | `reads/hand_written_test.json`, `reads/winner_test.json` | After the test | The two test reads, as the harness's `read_report_to_json` writes them |
