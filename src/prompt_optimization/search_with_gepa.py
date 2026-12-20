@@ -68,12 +68,15 @@ class _TrainAndDevAdapter(GEPAAdapter[str, _TrainingTrace, None]):
     ) -> EvaluationBatch[_TrainingTrace, None]:
         """Score a prompt on training or dev examples.
 
-        Once the budget is spent every score is 0, and so is each of a blank prompt, which
+        Once the budget is spent every score is 0, and so is each of a blank rewrite, which
         is what an empty reply of the rewriting model comes to. Neither sends a request.
         """
         prompt = candidate[_INSTRUCTION]
         traces: list[_TrainingTrace] = []
-        if self._inputs.budget_was_refused() or not prompt.strip():
+        is_blank_rewrite = (
+            prompt != self._inputs.hand_written_prompt and not prompt.strip()
+        )
+        if self._inputs.budget_was_refused() or is_blank_rewrite:
             scores = [0.0] * len(batch)
         else:
             self._note_a_proposal(prompt)
@@ -83,7 +86,9 @@ class _TrainAndDevAdapter(GEPAAdapter[str, _TrainingTrace, None]):
                     for result in self._inputs.measure_on_train(prompt, batch).results
                 }
                 scores = [results[example_id].score or 0.0 for example_id in batch]
-                traces = [(i, self._record_of(results[i])) for i in batch]
+                if capture_traces:  # GEPA may repeat an example in a batch
+                    records = {i: self._record_of(results[i]) for i in results}
+                    traces = [(i, records[i]) for i in batch]
             else:
                 scores = list(self._inputs.score_on_dev(prompt, batch))
         return EvaluationBatch(
@@ -127,7 +132,9 @@ class _TrainAndDevAdapter(GEPAAdapter[str, _TrainingTrace, None]):
         task = self._inputs.task
         return {
             "Inputs": task.render_input(example.input),
-            "Generated Outputs": result.raw_output or "(no reply)",
+            "Generated Outputs": (
+                "(no reply)" if result.raw_output is None else result.raw_output
+            ),
             "Feedback": task.write_feedback(example, result),
         }
 
