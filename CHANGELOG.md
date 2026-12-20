@@ -11,8 +11,9 @@ the same day adds a number, as in `2026-12-20.1`.
 - The dev split is renamed validation everywhere: `SplitFractions.validation`,
   `Splits.validation`, the `validation` key of `splits.json`, `ValidationScore`, the
   `validation_metric` and `validation_completeness` fields of `record.json`, and the
-  report. A `splits.json` saved by an earlier version is not read; rename its `dev` key
-  to `validation`.
+  report. Files saved by an earlier version are not read until renamed: the `dev` key of
+  `splits.json` to `validation`, and in each candidate of `record.json`, `dev_metric` to
+  `validation_metric` and `dev_completeness` to `validation_completeness`.
 
 ## 2026-12-20.1
 
