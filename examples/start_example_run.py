@@ -36,8 +36,9 @@ def choose_models(
 ) -> tuple[RunSettings, ModelCalls]:
     """Take the models named in the environment, or the scripted ones with no endpoint.
 
-    With `OPENAI_BASE_URL` set, the SDK needs `OPENAI_API_KEY`, and each model needs its name and its two prices, since the
-    budget in dollars rests on them. One that is missing ends the run before any call.
+    With `OPENAI_BASE_URL` set, the SDK needs `OPENAI_API_KEY`, and each model needs its
+    name and its two prices, since the budget in dollars rests on them. One that is
+    missing ends the run before any call.
     """
     if not os.environ.get("OPENAI_BASE_URL"):
         return settings, scripted

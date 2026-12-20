@@ -6,8 +6,6 @@ With the models named in `.env`, put `--env-file .env` after `uv run`.
 
 from pathlib import Path
 
-from examples.pass_fail_judge.scripted_replies import scripted_models
-from examples.pass_fail_judge.task import build_task
 from examples.start_example_run import (
     choose_models,
     make_splits_if_absent,
@@ -25,6 +23,9 @@ from prompt_optimization.run_settings import (
 )
 from prompt_optimization.split_examples import load_splits
 from prompt_optimization.task_definition import JsonValue
+
+from .scripted_replies import scripted_models
+from .task import build_task
 
 FOLDER = Path(__file__).parent
 EXAMPLES_PATH = FOLDER / "examples.jsonl"
@@ -68,4 +69,4 @@ def train_labels(splits_path: Path) -> list[JsonValue]:
 
 
 if __name__ == "__main__":
-    print_result(run_example(Path("runs/pass_fail_judge")))
+    print_result(run_example(Path("runs") / FOLDER.name))

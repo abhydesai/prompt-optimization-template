@@ -12,8 +12,6 @@ from examples.start_example_run import (
     new_run_dir,
     print_result,
 )
-from examples.topic_classification.scripted_replies import scripted_models
-from examples.topic_classification.task import TASK
 from prompt_optimization.optimize_prompt import OptimizationResult, optimize_prompt
 from prompt_optimization.run_settings import (
     AcceptanceRule,
@@ -22,6 +20,9 @@ from prompt_optimization.run_settings import (
     ModelSettings,
     RunSettings,
 )
+
+from .scripted_replies import scripted_models
+from .task import TASK
 
 FOLDER = Path(__file__).parent
 EXAMPLES_PATH = FOLDER / "examples.jsonl"
@@ -58,4 +59,4 @@ def run_example(output_dir: Path) -> OptimizationResult:
 
 
 if __name__ == "__main__":
-    print_result(run_example(Path("runs/topic_classification")))
+    print_result(run_example(Path("runs") / FOLDER.name))
