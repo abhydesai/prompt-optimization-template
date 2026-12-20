@@ -88,9 +88,10 @@ checks passing, each pull request reviewed and merged.
       `improved`, one with a small difference and few groups gives `inconclusive`, and
       one where an example counts for only one prompt leaves it out of the difference.
       Rules 31, 32, 33 and 34.
-- [ ] 3.3 `Search` and its types in `swap_points.py`, and `search_with_gepa.py`: the adapter, the metered rewrite, the parents it
-      observes, every parameter by name, merge off. Tests: the parents agree with GEPA's
-      for the candidates it lists. Rules 6, 7, 25 and 46.
+- [x] 3.3 `Search` and its types in `swap_points.py`, and `search_with_gepa.py`: the
+      adapter, the metered rewrite, the parents it observes, every parameter by name,
+      merge off. Tests: the parents agree with GEPA's for the candidates it lists.
+      Rules 6, 7, 25 and 46.
 
 ### Stage 4: One run
 
@@ -132,12 +133,12 @@ Step 1.2 reads the examples and makes, checks, marks and extends the splits. Ste
 added the settings, the meter and the types of a model call in `swap_points.py`.
 Step 2.1 added the built model call and `examples/scripted_models.py`. Step 2.2 added the
 metrics, and step 2.3 the measuring of a prompt through the harness.
-Step 3.1 added the acceptance rule, and step 3.2 the comparison on test.
+Step 3.1 added the acceptance rule, step 3.2 the comparison on test, and step 3.3 the
+search.
 
-- For step 3.3: `SearchInputs` needs `Measurement` from `measure_prompt.py`, which
-  imports `ModelCall` from `swap_points.py`. Avoid the import cycle.
-- For step 3.3: the stop check lets a smaller call through after a larger one was refused.
-  Rule 25 asks that the search makes no further model call after a refusal, so that has to
-  be held there or in the meter.
 - For step 4.2: `score_on_dev` always measures the whole dev split, and then gives the
   scores of the ids it was asked for.
+- For step 4.2: `SearchInputs.budget_was_refused` is whether either meter's `has_refused`
+  is true. `rewrite` reserves on the rewriting model's meter and gives none when refused.
+  An error of the rewriting model is only in GEPA's log, so a run in which every rewrite
+  failed looks like one that found nothing. The run should say so.

@@ -1,7 +1,11 @@
-"""The types of the swap points: what a model call is given, and what it gives back."""
+"""The types of the swap points: a model call, and the search for better prompts."""
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from typing import Protocol
+from pathlib import Path
+from typing import Literal, Protocol
+
+from prompt_optimization.task_definition import Example, Measurement, TaskDefinition
 
 
 @dataclass(frozen=True)
@@ -45,3 +49,49 @@ class ModelCalls:
 
     task: ModelCall
     rewrite: ModelCall
+
+
+@dataclass(frozen=True)
+class SearchInputs:
+    """What a search is given. It holds no dev example, only their ids."""
+
+    hand_written_prompt: str
+    task: TaskDefinition
+    train: tuple[Example, ...]
+    dev_ids: tuple[str, ...]
+    measure_on_train: Callable[[str, Sequence[str]], Measurement]  # (prompt, ids)
+    score_on_dev: Callable[[str, Sequence[str]], tuple[float, ...]]  # (prompt, ids)
+    rewrite: Callable[[str], str | None]  # none when the budget refuses the call
+    budget_was_refused: Callable[[], bool]  # true from the first call that did not fit
+    max_example_evaluations: int
+    seed: int
+    work_dir: Path
+
+
+@dataclass(frozen=True)
+class Proposal:
+    """A prompt the search came up with, and the one it was rewritten from."""
+
+    prompt: str
+    parent_prompt: str
+    order: int  # from 1; the hand-written prompt is not a proposal
+
+
+@dataclass(frozen=True)
+class SearchOutcome:
+    """Every prompt the search proposed, also those it dropped, in the order found."""
+
+    proposals: tuple[Proposal, ...]
+    how_it_ended: Literal["search_completed", "budget_spent"]
+
+
+class Search(Protocol):
+    """The swap point for a search.
+
+    It scores a proposal on all of `dev_ids` to have the acceptance rule consider it, and
+    makes no further call once `budget_was_refused` says so.
+    """
+
+    def __call__(self, inputs: SearchInputs) -> SearchOutcome:
+        """Look for better prompts until the search or the budget ends."""
+        ...

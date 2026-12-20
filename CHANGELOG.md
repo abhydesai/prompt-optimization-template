@@ -26,6 +26,8 @@ the same day adds a number, as in `2026-12-20.1`.
   each prompt and example pair sent once per run.
 - The acceptance rule: a rewrite is kept only for a gain on dev set before the run, and
   every other proposal gets its reason.
+- The search for rewrites with GEPA, which stops when the budget refuses a call and lists
+  every prompt proposed, also those it dropped.
 - The comparison of two prompts on the test split: the paired difference, its interval from
   a bootstrap over groups, and the verdict.
 - A code of conduct, a contributing guide, a security policy, issue forms and a pull

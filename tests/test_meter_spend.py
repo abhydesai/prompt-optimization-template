@@ -2,6 +2,7 @@
 
 import random
 import threading
+from collections.abc import Callable
 
 import pytest
 
@@ -42,6 +43,19 @@ def test_a_call_past_the_number_of_calls_is_refused_though_the_dollars_last() ->
     assert meter.reserve(0.1)
     assert not meter.reserve(0.1)
     assert meter.spent() == ModelBudget(1, 0.1)
+
+
+@pytest.mark.parametrize("ask", [Meter.can_cover, Meter.reserve])
+def test_a_meter_remembers_a_refusal_after_a_smaller_call_fits(
+    ask: Callable[[Meter, float], bool],
+) -> None:
+    meter = Meter(ModelBudget(5, 1.0))
+
+    assert ask(meter, 0.5)
+    assert not meter.has_refused()
+    assert not ask(meter, 2.0)
+    assert ask(meter, 0.1)
+    assert meter.has_refused()
 
 
 def test_the_held_back_share_can_be_spent_once_it_is_released() -> None:

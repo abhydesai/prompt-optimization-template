@@ -1,4 +1,4 @@
-"""One prompt measured on a set of examples, through one read of the evaluation harness."""
+"""One prompt measured on a set of examples, by one read of the evaluation harness."""
 
 import hashlib
 import json
@@ -41,6 +41,7 @@ from prompt_optimization.task_definition import (
     Example,
     ExampleResult,
     JsonValue,
+    Measurement,
     MetricDefinition,
     Pairs,
     TaskDefinition,
@@ -49,14 +50,6 @@ from prompt_optimization.task_definition import (
 
 _RESPONSE = "output"
 _ONE_RUN = 1
-
-
-@dataclass(frozen=True)
-class Measurement:
-    """What one prompt gave on some examples."""
-
-    prompt_id: str
-    results: tuple[ExampleResult, ...]  # one per example, Not reached included
 
 
 @dataclass(frozen=True)
@@ -362,7 +355,7 @@ def _as_plain_json(output: JsonValue) -> JsonValue:
 
 
 def _pairs_of(complete: Sequence[Observation]) -> Pairs:
-    """Give the (label, output) pair of each Complete observation, which holds one case."""
+    """Give the (label, output) pair of each Complete observation. Each holds one case."""
     pairs: list[tuple[JsonValue, JsonValue]] = []
     for observation in complete:
         (response,) = observation.responses.values()
