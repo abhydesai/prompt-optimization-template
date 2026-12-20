@@ -112,6 +112,14 @@ def test_a_reply_with_no_token_counts_is_billed_at_the_worst_case() -> None:
     assert reply.usd == call.worst_case_usd(REQUEST)
 
 
+def test_an_error_sent_as_a_reply_with_no_choices_is_raised_with_its_message() -> None:
+    body = {"error": {"message": "the provider is overloaded"}}
+    call = call_answered_by(lambda _: httpx2.Response(200, json=body))
+
+    with pytest.raises(ValueError, match="the provider is overloaded"):
+        call(REQUEST)
+
+
 def test_a_failed_request_is_sent_once_and_its_error_is_raised() -> None:
     requests: list[httpx2.Request] = []
 

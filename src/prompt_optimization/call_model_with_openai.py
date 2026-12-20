@@ -29,7 +29,11 @@ class _OpenAIModelCall:
         self._client = client
 
     def worst_case_usd(self, request: ModelRequest) -> float:
-        """Take every byte sent as a token, and the longest reply the settings allow."""
+        """Take every byte sent as a token, and the longest reply the settings allow.
+
+        It holds for an endpoint that keeps to `max_completion_tokens`. One that knows
+        only the older `max_tokens` may ignore it and bill a longer reply.
+        """
         contents = [request.instruction, request.input_text]
         input_tokens = sum(
             len(content.encode()) + _TOKENS_AROUND_A_MESSAGE
@@ -42,8 +46,9 @@ class _OpenAIModelCall:
         """Send the request once. An error of the SDK goes to the caller as it is.
 
         A reply with no text is given as empty text, which the task's parser then reads. A
-        reply with no token counts is billed at the worst case. It does not try to cover
-        every way an endpoint can depart from the OpenAI format.
+        reply with no token counts is billed at the worst case. Some endpoints send an
+        error as a reply with no choices, which is raised with what they said. It does not
+        try to cover every way an endpoint can depart from the OpenAI format.
         """
         messages: list[ChatCompletionMessageParam] = []
         if request.instruction is not None:
@@ -55,6 +60,9 @@ class _OpenAIModelCall:
             temperature=self._settings.temperature,
             max_completion_tokens=self._settings.max_output_tokens,
         )
+        if not completion.choices:
+            said = (completion.model_extra or {}).get("error", "no reason given")
+            raise ValueError(f"the endpoint sent a reply with no choices: {said}")
         usage = completion.usage
         return ModelReply(
             text=completion.choices[0].message.content or "",
